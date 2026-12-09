@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>수거앱 프로토타입</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;background:#DCE0E5;color:#111827;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px 16px;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit}
+input,textarea{font:inherit;color:inherit}
+svg{flex:none}
+
+/* ---------- 기기 프레임 + 테마 ---------- */
+.device{
+  --bg:#F4F6F8;--surface:#fff;--text:#111827;--sub:#6B7280;--line:#E5E7EB;--soft:#F3F4F6;
+  --primary:#0E9F6E;--primary-ink:#fff;--primary-soft:#E3F5EC;--accent-text:#0B7A55;
+  --hero:#0B5D3F;--hero-ink:#fff;--danger:#E5484D;--radius:16px;
+  width:390px;height:844px;max-height:calc(100vh - 48px);border-radius:44px;border:10px solid #15171A;
+  background:var(--bg);color:var(--text);position:relative;overflow:hidden;display:flex;flex-direction:column;
+  box-shadow:0 30px 60px rgba(0,0,0,.25)}
+.device[data-theme=b]{
+  --bg:#0B1530;--surface:#142046;--text:#F3F4F6;--sub:#9AA6C4;--line:#26335E;--soft:#1B2852;
+  --primary:#FFC93C;--primary-ink:#1B2140;--primary-soft:#24305A;--accent-text:#FFC93C;
+  --hero:#FFC93C;--hero-ink:#1B2140;--danger:#FF6B6B}
+.device[data-theme=c]{
+  --bg:#FFF7EC;--surface:#fff;--text:#2B2118;--sub:#8A7A6A;--line:#F0E3D2;--soft:#FBEFDF;
+  --primary:#F07B2E;--primary-ink:#fff;--primary-soft:#FDE7D6;--accent-text:#C85A14;
+  --hero:#F07B2E;--hero-ink:#fff;--radius:22px}
+@media (max-width:480px){
+  body{padding:0;display:block}
+  .device{width:100%;height:100vh;height:100dvh;max-height:none;border:0;border-radius:0;box-shadow:none}
+}
+#screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.proto-bar{flex:none;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 12px 0 16px;background:#111827;color:#D1D5DB;font-size:12px}
+.proto-bar button{background:#FACC15;color:#111827;border-radius:999px;padding:3px 11px;font-size:12px;font-weight:700}
+.app{flex:1;display:flex;flex-direction:column;min-height:0}
+.top{flex:none;height:54px;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bg)}
+.top h1{font-size:17px;font-weight:700;flex:1;padding-left:4px}
+.top .right{display:flex;align-items:center;gap:4px;margin-left:auto}
+.icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;color:var(--text)}
+.content{flex:1;overflow-y:auto;padding:6px 18px 28px;-webkit-overflow-scrolling:touch}
+.content.bare{padding-top:28px}
+.bottom{flex:none;padding:12px 18px calc(12px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.tabbar{flex:none;display:flex;background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 0 10px;font-size:11px;color:var(--sub);position:relative}
+.tabbar button.on{color:var(--accent-text);font-weight:700}
+.tabbar .dot{position:absolute;top:4px;left:calc(50% + 6px);background:var(--danger);color:#fff;font-style:normal;font-size:10px;min-width:16px;height:16px;border-radius:8px;display:grid;place-items:center;padding:0 4px}
+
+/* ---------- 공통 요소 ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;height:54px;border-radius:14px;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:16px;text-align:center;flex:none}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.btn.sm{height:44px;font-size:14px;width:auto;padding:0 16px;white-space:nowrap}
+.btn.xs{height:32px;font-size:13px;width:auto;padding:0 12px;border-radius:10px;white-space:nowrap}
+.btn.line{background:var(--surface);color:var(--text);border:1px solid var(--line)}
+.btn.ghost{background:transparent;color:var(--sub);height:40px;font-weight:600;font-size:14px}
+.btn.danger{background:var(--danger);color:#fff}
+.row{display:flex;align-items:center;gap:8px}
+.row .input{flex:1;min-width:0}
+.split{display:flex;gap:8px}.split>.btn{flex:1;width:auto}
+.input{width:100%;height:50px;border-radius:12px;border:1px solid var(--line);background:var(--surface);padding:0 14px;font-size:16px;outline:none}
+textarea.input{height:auto;padding:12px 14px;resize:none;line-height:1.5}
+.input:focus{border-color:var(--primary)}
+.input.big{height:64px;font-size:28px;font-weight:800;text-align:right;padding-right:52px}
+.field-wrap{position:relative}
+.field-wrap .timer,.field-wrap .unit{position:absolute;right:16px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:15px}
+.label{display:block;font-size:13px;font-weight:600;color:var(--sub);margin:18px 0 8px}
+.h2{font-size:22px;font-weight:800;line-height:1.35;margin:6px 0 6px;letter-spacing:-.02em}
+.sub{color:var(--sub);font-size:14px;line-height:1.5}
+.hint{color:var(--sub);font-size:13px;line-height:1.5;margin-top:8px}
+.tiny{color:var(--sub);font-size:12px;line-height:1.5;margin-top:8px}
+.center{text-align:center}
+.mt{margin-top:12px}
+.opt{font-size:12px;font-weight:500;color:var(--sub);margin-left:4px}
+.card{display:block;width:100%;background:var(--surface);border-radius:var(--radius);padding:16px;margin-top:12px;border:1px solid var(--line)}
+.card-t{font-size:14px;font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.sec{font-size:15px;font-weight:700;margin:24px 0 0}
+.rows .r,.r{display:flex;justify-content:space-between;gap:16px;padding:7px 0;font-size:14px}
+.r span{color:var(--sub);flex:none}
+.r b{font-weight:600;text-align:right}
+.ask{margin-top:12px;background:#FFF4C2;border:1px dashed #D9AE00;color:#4D3B00;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.55}
+.ask b{display:inline-block;background:#D9AE00;color:#fff;font-size:11px;border-radius:6px;padding:1px 6px;margin-right:6px;vertical-align:1px}
+.okmsg,.errmsg,.warnmsg{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;margin-top:14px}
+.okmsg{color:var(--accent-text)}.errmsg{color:var(--danger)}.warnmsg{color:#B25E00;font-size:13px}
+.empty{text-align:center;padding:48px 8px 8px;display:flex;flex-direction:column;align-items:center;gap:10px;color:var(--sub)}
+.empty b{color:var(--text);font-size:17px}
+.empty.small{padding:24px 0}
+.badge{display:inline-flex;font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.b-req{background:#E6F0FF;color:#1D5BD6}.b-warn{background:#FFF1DB;color:#B25E00}.b-bad{background:#FFE5E5;color:#C62828}
+.b-ok{background:#E3F6EC;color:#147A48}.b-off{background:#EEF0F2;color:#6B7280}
+
+/* 체크박스 */
+.cb{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);display:grid;place-items:center;color:transparent;flex:none;background:var(--surface)}
+.cb.on{background:var(--primary);border-color:var(--primary);color:var(--primary-ink)}
+.check-all{display:flex;align-items:center;gap:10px;width:100%;padding:16px;border-radius:14px;background:var(--soft);margin-top:20px;font-size:16px}
+.terms{margin-top:8px}
+.term{display:flex;align-items:center;justify-content:space-between;padding:4px 4px}
+.term-check,.check-row{display:flex;align-items:center;gap:10px;padding:10px 0;font-size:14px;line-height:1.45;text-align:left}
+.check-row{width:100%;margin-top:14px}
+.link{color:var(--sub);font-size:13px;text-decoration:underline;padding:8px}
+
+/* 온보딩 */
+.onb{display:flex;flex-direction:column;align-items:center;text-align:center}
+.logo{width:88px;height:88px;border-radius:28px;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;margin-top:8px}
+.onb-title{font-size:26px;font-weight:800;line-height:1.35;margin-top:20px;letter-spacing:-.02em}
+.onb .sub{margin-top:6px}
+.steps{width:100%;margin-top:28px;display:flex;flex-direction:column;gap:10px;text-align:left}
+.step{display:flex;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.step i{font-style:normal;width:28px;height:28px;border-radius:50%;background:var(--primary-soft);color:var(--accent-text);display:grid;place-items:center;font-weight:800;font-size:14px;flex:none}
+.step b{display:block;font-size:15px}.step span{font-size:13px;color:var(--sub)}
+.form{width:100%;text-align:left;margin-top:12px}
+.proto-tip{width:100%;font-size:12px;line-height:1.5;color:var(--sub);background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:20px;text-align:left}
+
+/* 홈 */
+.addr-pill{display:flex;align-items:center;gap:4px;font-weight:700;font-size:15px;padding:8px 6px;flex:1;min-width:0}
+.addr-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;background:var(--primary-soft);border-radius:var(--radius);padding:22px 20px;margin-top:12px;text-align:left}
+.hero b{display:block;font-size:24px;font-weight:800;margin:8px 0 4px;letter-spacing:-.02em}
+.hero span{font-size:13px;color:var(--sub)}
+.hero .hero-tag{display:inline-block;background:var(--surface);color:var(--accent-text);font-weight:700;font-size:12px;padding:4px 10px;border-radius:999px}
+.hero .go{display:inline-flex;margin-top:14px;background:var(--primary);color:var(--primary-ink);font-weight:700;font-size:14px;border-radius:12px;padding:10px 16px}
+.hero-ic{color:var(--accent-text);opacity:.9}
+.due-banner{display:flex;align-items:center;gap:10px;width:100%;background:#FFF1DB;color:#7A3E00;border-radius:14px;padding:14px;margin-top:8px;text-align:left}
+.due-banner div{flex:1}.due-banner b{display:block;font-size:14px}.due-banner span{font-size:12px}
+.active-card{text-align:left}
+.active-card b{display:block;font-size:16px;margin:8px 0 2px}
+.mini-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.mini-steps div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-size:12px;color:var(--sub);line-height:1.4}
+.mini-steps b{display:block;color:var(--accent-text);font-size:13px;margin:6px 0 2px}
+.items{display:grid;gap:12px}
+.items b{font-size:13px}.items .ok{color:var(--accent-text)}.items .no{color:var(--danger)}
+.items p{font-size:14px;margin-top:4px;line-height:1.5}
+.link-card{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600}
+.link-card span{flex:1}
+
+/* 신청 */
+.sec-block{padding:18px 0;border-bottom:1px solid var(--line)}
+.sec-block:last-child{border-bottom:0}
+.q{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.addr-card{display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:14px;padding:14px;margin-top:10px}
+.addr-card div{flex:1;min-width:0}.addr-card b{display:block;font-size:15px}.addr-card span{font-size:13px;color:var(--sub)}
+.chips-x{display:flex;gap:8px;overflow-x:auto;margin:12px -18px 0;padding:0 18px 4px;scrollbar-width:none}
+.chips-x::-webkit-scrollbar{display:none}
+.dchip{flex:none;width:72px;height:66px;border-radius:14px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.dchip b{font-size:16px}.dchip span{font-size:12px;color:var(--sub)}
+.dchip.on{background:var(--hero);border-color:var(--hero);color:var(--hero-ink)}
+.dchip.on span{color:inherit;opacity:.85}
+.dchip:disabled{opacity:.45;cursor:not-allowed}
+.dchip:disabled span{color:var(--danger);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:14px;white-space:nowrap}
+.chip.on{background:var(--hero);border-color:var(--hero);color:var(--hero-ink);font-weight:700}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;margin-top:10px;gap:4px}
+.seg button{flex:1;height:40px;border-radius:9px;font-size:14px;color:var(--sub);text-align:center;font-weight:600}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.stepper-row{display:flex;align-items:center;justify-content:space-between;background:var(--soft);border-radius:14px;padding:12px 14px;margin-top:10px}
+.stepper-row b{display:block;font-size:15px}.stepper-row span{font-size:12px;color:var(--sub)}
+.stepper{display:flex;align-items:center;gap:12px}
+.stepper button{width:38px;height:38px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:20px;display:grid;place-items:center}
+.stepper b{min-width:22px;text-align:center;font-size:18px}
+.price-table{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.price-table div{background:var(--soft);border-radius:12px;padding:12px 8px;text-align:center}
+.price-table span{display:block;font-size:12px;color:var(--sub)}.price-table b{font-size:15px}
+.lock{display:flex;align-items:center;gap:4px}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ph{width:84px;height:84px;border-radius:12px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;color:var(--sub);overflow:hidden;position:relative}
+.ph.add{border:1.5px dashed var(--line);background:var(--surface);cursor:pointer}
+.ph.filled{background:var(--primary-soft);color:var(--accent-text)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.sum-row{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;color:var(--sub)}
+.sum-row b{font-size:19px;color:var(--text)}
+.sum-row b{text-align:right}
+.sum-row small{display:block;font-size:12px;font-weight:500;color:var(--sub)}
+.notice p{font-size:14px;line-height:1.6}
+.notice p+p{margin-top:6px}
+
+/* 완료 */
+.done-wrap{display:flex;flex-direction:column;align-items:center;padding-top:72px}
+.done-ic{width:84px;height:84px;border-radius:50%;background:var(--primary);color:var(--primary-ink);display:grid;place-items:center;margin-bottom:18px}
+
+/* 이용내역 / 목록 */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.h-item,.a-item{display:block;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;text-align:left}
+.h-top{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--sub);margin-bottom:6px}
+.h-item b,.a-item .addr{display:block;font-size:15px;font-weight:600;line-height:1.4}
+.a-item .h-top b{font-size:16px;color:var(--text)}
+.a-item .meta{font-size:13px;color:var(--sub);margin-top:4px}
+.a-item em{font-style:normal;color:var(--accent-text);font-weight:700}
+
+/* 상세 */
+.st-hero{background:var(--hero);color:var(--hero-ink);border-radius:var(--radius);padding:20px;margin-top:6px}
+.st-id{font-size:12px;opacity:.8}
+.st-hero b{display:block;font-size:24px;font-weight:800;margin:4px 0}
+.st-hero p{font-size:14px;opacity:.9}
+.tl{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.tl-step{display:flex;gap:12px;position:relative;padding-bottom:18px}
+.tl-step:last-child{padding-bottom:0}
+.tl-step:not(:last-child)::after{content:'';position:absolute;left:11px;top:26px;bottom:2px;width:2px;background:var(--line)}
+.tl-step.done:not(:last-child)::after{background:var(--primary)}
+.tl-dot{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--primary-ink)}
+.tl-step.done .tl-dot{background:var(--primary);border-color:var(--primary)}
+.tl-step b{font-size:15px}.tl-step p{font-size:13px;color:var(--sub);margin-top:2px}
+.tl-step:not(.done) b{color:var(--sub)}
+.bd div{display:flex;justify-content:space-between;font-size:14px;padding:5px 0;color:var(--sub)}
+.bd .bd-total{border-top:1px solid var(--line);margin-top:6px;padding-top:10px;color:var(--text)}
+.bd .bd-total b{font-size:18px}
+.proto-box{margin-top:16px;border:1.5px dashed var(--line);border-radius:var(--radius);padding:14px;font-size:13px;color:var(--sub);line-height:1.5}
+.proto-box b{color:var(--text)}
+.radio-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.radio{display:flex;align-items:center;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px}
+.radio .rd{width:20px;height:20px;border-radius:50%;border:2px solid var(--line);flex:none}
+.radio.on{border-color:var(--primary)}
+.radio.on .rd{border:6px solid var(--primary)}
+
+/* 마이 */
+.profile{display:flex;align-items:center;gap:12px}
+.profile b{display:block;font-size:17px}.profile span{font-size:13px;color:var(--sub)}
+.menu{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-top:12px;overflow:hidden}
+.menu button{display:flex;align-items:center;width:100%;padding:15px 16px;font-size:15px;gap:8px}
+.menu button+button{border-top:1px solid var(--line)}
+.menu button span{flex:1}
+.menu button em{font-style:normal;font-size:13px;color:var(--sub)}
+.menu button.danger span{color:var(--danger)}
+.foot{font-size:11px;color:var(--sub);line-height:1.6;margin-top:20px}
+.toggle{width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;flex:none;transition:.2s}
+.toggle::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.toggle.on{background:var(--primary)}.toggle.on::after{left:21px}
+.doc h3{font-size:15px;margin-top:18px}.doc p,.doc li{font-size:14px;line-height:1.6;color:var(--sub)}
+.doc ul{padding-left:18px;margin-top:6px}
+
+/* 관리자 */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.stat-row div{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}
+.stat-row b{display:block;font-size:22px}.stat-row span{font-size:12px;color:var(--sub)}
+.addr-big{display:flex;gap:10px}
+.addr-big b{display:block;font-size:17px;line-height:1.4}.addr-big span{font-size:13px;color:var(--sub)}
+.secret{font-size:24px;font-weight:800;letter-spacing:.08em;background:var(--soft);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.secret.masked{color:var(--sub)}
+.cust{display:flex;align-items:center;justify-content:space-between}
+.cust b{display:block;font-size:16px}.cust span{font-size:12px;color:var(--sub)}
+.res{display:flex;flex-direction:column;align-items:center;text-align:center;padding-top:56px}
+.res-ic{width:80px;height:80px;border-radius:50%;display:grid;place-items:center;margin-bottom:16px;background:var(--primary);color:var(--primary-ink)}
+.res-ic.bad{background:var(--danger);color:#fff}
+.set-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.set-row+.set-row{border-top:1px solid var(--line)}
+.set-row span{font-size:14px}
+.set-row .input{width:130px;height:42px;text-align:right;font-size:15px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.tag{display:inline-flex;align-items:center;gap:4px;background:var(--soft);border-radius:999px;padding:6px 6px 6px 12px;font-size:13px}
+.tag button{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:var(--sub)}
+.log{font-size:13px;color:var(--sub);padding:6px 0;display:flex;justify-content:space-between;gap:8px}
+
+/* 시트, 토스트 */
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.4);z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--surface);border-radius:22px 22px 0 0;padding:24px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{font-size:19px;font-weight:800;margin-bottom:8px}
+.sheet p{font-size:14px;line-height:1.6;color:var(--sub)}
+.toast{position:absolute;left:50%;top:96px;transform:translate(-50%,20px);background:rgba(17,24,39,.92);color:#fff;font-size:14px;padding:11px 16px;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30;width:max-content;max-width:86%;text-align:center;line-height:1.45}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast{transform:translate(-50%,-12px)}.toast.on{transform:translate(-50%,0)}
+
+/* ---------- 프로토타입 설정 패널 (기기 밖) ---------- */
+.pp-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}
+.pp{position:fixed;z-index:51;right:16px;top:16px;width:380px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#111827;border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.pp-head{display:flex;justify-content:space-between;align-items:center}
+.pp-head b{font-size:17px}
+.pp-head button{width:36px;height:36px;border-radius:10px;font-size:18px}
+.pp-intro{font-size:13px;line-height:1.6;color:#4B5563;margin-top:6px}
+.pp-intro mark{background:#FFF4C2;padding:0 3px;border-radius:4px}
+.pp-opt{margin-top:14px}
+.pp-opt>span{font-size:12px;font-weight:700;color:#6B7280}
+.pp-seg{display:flex;gap:6px;margin-top:6px}
+.pp-seg button{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid #E5E7EB;font-size:13px;text-align:center;line-height:1.2;padding:0 4px}
+.pp-seg button.on{background:#111827;color:#fff;border-color:#111827;font-weight:700}
+.pp .btn{margin-top:16px;--surface:#fff;--text:#111827;--line:#E5E7EB}
+@media (max-width:480px){
+  .pp{left:0;right:0;top:auto;bottom:0;width:auto;max-width:none;border-radius:20px 20px 0 0;max-height:88vh}
+}
+</style>
+</head>
+<body>
+<div class="device" id="device" data-theme="a">
+  <div id="screen"></div>
+  <div class="toast" id="toast"></div>
+</div>
+<div id="panel"></div>
+
+<script>
+/* =========================================================
+   수거앱 프로토타입
+   - 가짜 데이터만 사용. 실제 결제, 문자, 서버 호출 없음
+   - 노란 "확인 필요" 메모 = 요청자에게 확인할 내용
+   ========================================================= */
+
+// ---------- 예시 규칙 (관리자 설정 화면에서 바꿀 수 있음) ----------
+const P = {base:3000, perKg:1500, minKg:2, perBag:3000, cutoff:18, cancelHour:22, cancelFee:3000, dailyMax:15};
+const SLOTS = ['20~22시','22~24시','00~02시','02~04시'];
+const DAY = ['일','월','화','수','목','금','토'];
+const ADDR = [
+  {road:'OO시 OO구 행복로 12', jibun:'행복동 123-4', dong:'행복동', ok:true},
+  {road:'OO시 OO구 새싹로 45', jibun:'새싹동 56', dong:'새싹동', ok:true},
+  {road:'OO시 △△구 먼곳로 7', jibun:'먼곳동 9', dong:'먼곳동', ok:false},
+];
+
+// ---------- 상태 ----------
+const S = {
+  mode:'customer', price:'weight', pay:'direct', slot:'date', theme:'a', asks:'on',
+  nav:{customer:[{name:'onboard',params:{}}], admin:[{name:'alogin',params:{}}]},
+  user:null, session:false, adminIn:false,
+  tmp:{}, form:null, requests:[], logs:[], revealed:{}, areas:['행복동','새싹동','초록동'],
+  sheet:null, panel:false, adate:0, afilter:'all', seq:1040,
+};
+const SAVE_KEYS = ['price','pay','slot','theme','asks'];
+try{const saved=JSON.parse(localStorage.getItem('sugu-proto')||'{}');SAVE_KEYS.forEach(k=>{if(saved[k])S[k]=saved[k];});}catch(e){}
+function saveSettings(){try{const o={};SAVE_KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem('sugu-proto',JSON.stringify(o));}catch(e){}}
+
+// ---------- 유틸 ----------
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const won = n => Math.round(n).toLocaleString('ko-KR')+'원';
+function addDays(n){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d;}
+function dkey(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+function parseKey(k){const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d);}
+function fmtDate(d){return `${d.getMonth()+1}/${d.getDate()}(${DAY[d.getDay()]})`;}
+function dateLabel(k){const d=parseKey(k);const diff=Math.round((d-addDays(0))/86400000);
+  const pre=diff===0?'오늘 ':diff===1?'내일 ':diff===-1?'어제 ':'';return `${pre}${d.getMonth()+1}월 ${d.getDate()}일 (${DAY[d.getDay()]})`;}
+function nowTime(){const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function maskPhone(p){const d=String(p||'').replace(/\D/g,'');return d.length>=10?`${d.slice(0,3)}-****-${d.slice(-4)}`:'010-****-0000';}
+function shortAddr(a){return a?a.road.split(' ').slice(-2).join(' '):'';}
+const byId = id => S.requests.find(r=>r.id===id);
+const myDue = () => S.requests.find(r=>r.mine&&r.status==='DUE');
+const dueCount = () => S.requests.filter(r=>r.status==='DUE').length;
+function weightFee(kg){return Math.round(P.perKg*Math.max(kg,P.minKg)/100)*100;}
+function calcWeight(kg){return P.base+weightFee(kg);}
+function calcBags(n){return P.perBag*n;}
+function minPrice(){return S.price==='weight'?calcWeight(P.minKg):P.perBag;}
+function amountOf(r){return S.price==='weight'?calcWeight(r.kg||P.minKg):calcBags(r.actualBags||r.bags);}
+function estText(f){return S.price==='weight'?`${won(minPrice())}부터<small>무게에 따라 추가돼요</small>`:won(calcBags(f.bags));}
+
+const I = {
+  back:'<path d="M15 18l-6-6 6-6"/>',
+  home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  list:'<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>',
+  bell:'<path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16z"/><path d="M10 20a2 2 0 0 0 4 0"/>',
+  phone:'<path d="M5 4h4l2 5-3 2a11 11 0 0 0 5 5l2-3 5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  camera:'<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  pin:'<path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/>',
+  bag:'<path d="M6 8h12l-1 13H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
+  card:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
+  chev:'<path d="M9 6l6 6-6 6"/>',
+  alert:'<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5M12 17.5h.01"/>',
+  truck:'<path d="M2 6h12v10H2zM14 9h4.5l3.5 4v3h-8z"/><circle cx="6" cy="18" r="2"/><circle cx="17.5" cy="18" r="2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.2l2-1.6-2-3.4-2.4 1a7 7 0 0 0-2-1.2L14 3h-4l-.5 2.6a7 7 0 0 0-2 1.2l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2.4l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 2 1.2L10 21h4l.5-2.6a7 7 0 0 0 2-1.2l2.4 1 2-3.4-2-1.6c.1-.4.1-.8.1-1.2z"/>',
+  won:'<circle cx="12" cy="12" r="9"/><path d="M7.5 9l1.8 6 2.7-5 2.7 5 1.8-6M7 12h10"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>',
+};
+const ic = (n,s=22) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const ask = t => S.asks==='on'?`<div class="ask"><b>확인 필요</b>${t}</div>`:'';
+const chk = on => `<span class="cb ${on?'on':''}">${ic('check',14)}</span>`;
+const row = (k,v) => `<div class="r"><span>${k}</span><b>${v}</b></div>`;
+function stInfo(r){switch(r.status){
+  case 'REQUESTED':return ['신청 접수','b-req'];
+  case 'DUE':return S.pay==='auto'?['결제 실패','b-bad']:['결제 대기','b-warn'];
+  case 'PAID':return ['결제 완료','b-ok'];
+  case 'CANCELED':return ['취소됨','b-off'];
+  default:return ['수거 불가','b-off'];}}
+const badge = r => {const [l,c]=stInfo(r);return `<span class="badge ${c}">${l}</span>`;};
+function entryText(type,entry,mask){
+  if(type==='free')return '자유 출입';
+  if(type==='call')return '경비실 호출';
+  if(!entry)return '<span class="sub">지웠어요</span>';
+  return '비밀번호 '+(mask?'●'.repeat(Math.min(String(entry).length,6)):esc(entry));}
+function resultRows(r){
+  const out=[];
+  if(S.price==='weight')out.push(row('저울 무게',(r.kg||P.minKg)+'kg'));
+  else{const a=r.actualBags||r.bags;out.push(row('실제 봉투',a+'개'+(a!==r.bags?` <span class="sub">(신청 ${r.bags}개)</span>`:'')));}
+  out.push(row('수거 사진',(r.photos||1)+'장'));
+  return out.join('');}
+function photoTiles(r){
+  if(r.photoSrc&&r.photoSrc.length)return r.photoSrc.map(s=>`<div class="ph filled"><img src="${s}" alt="수거 사진"></div>`).join('');
+  return Array.from({length:r.photos||1},()=>`<div class="ph filled">${ic('bag',26)}<span>수거 사진</span></div>`).join('');}
+function breakdown(r){
+  let lines;
+  if(S.price==='weight'){const kg=Math.max(r.kg||P.minKg,P.minKg);
+    lines=[['기본요금',won(P.base)],[`무게요금 (${kg}kg × ${won(P.perKg)})`,won(weightFee(kg))]];}
+  else{const n=r.actualBags||r.bags;lines=[[`봉투 ${n}개 × ${won(P.perBag)}`,won(calcBags(n))]];}
+  return `<div class="bd">${lines.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join('')}<div class="bd-total"><span>합계</span><b>${won(amountOf(r))}</b></div></div>`;}
+function dateChips(){
+  const now=new Date(),out=[];
+  for(let i=0;i<7;i++){const d=addDays(i);let off=false,offText='';
+    if(i===0&&now.getHours()>=P.cutoff){off=true;offText='신청 마감';}
+    if(i===3){off=true;offText='마감';}
+    out.push({key:dkey(d),top:i===0?'오늘':i===1?'내일':i===2?'모레':`${d.getMonth()+1}/${d.getDate()}`,
+      sub:i<3?`${d.getMonth()+1}/${d.getDate()} ${DAY[d.getDay()]}`:DAY[d.getDay()]+'요일',off,offText});}
+  return out;}
+function payNotice(){
+  if(S.pay==='auto')return `<p>수거가 끝나면 ${S.price==='weight'?'저울 무게':'봉투 수'}와 사진을 보내드리고, 등록한 <b>${esc(S.user&&S.user.card||'카드')}</b>로 <b>자동 결제</b>돼요.</p><p>결제가 실패하면 카드를 바꿔 다시 결제해 주세요.</p>`;
+  return `<p>수거가 끝나면 ${S.price==='weight'?'저울 무게':'봉투 수'}와 사진을 보내드려요.</p><p>앱에서 확인하고 <b>카드·간편결제로 직접 결제</b>해 주세요.</p><p>결제하지 않은 건이 있으면 새 신청이 잠시 제한돼요.</p>`;}
+function newForm(){return {date:null,slot:null,bags:2,entryType:'pw',entry:'',memo:'',photo:false,agree:false};}
+function log(what){S.logs.unshift({at:nowTime(),what});}
+
+// ---------- 가짜 데이터 ----------
+function seed(){
+  const t=dkey(addDays(0)),tm=dkey(addDays(1));
+  S.requests=[
+    {id:'A1031',date:t,dong:'새싹동',addr:'OO구 새싹로 8, 302호',bags:3,entryType:'pw',entry:'*5821#',memo:'문 앞 오른쪽에 둘게요',photo:true,status:'REQUESTED',phone:'010-2345-1234'},
+    {id:'A1032',date:t,dong:'행복동',addr:'OO구 행복로 30, 1층 가게 앞',bags:5,entryType:'free',entry:'',memo:'가게 셔터 앞',status:'REQUESTED',phone:'010-9876-4321'},
+    {id:'A1033',date:t,dong:'행복동',addr:'OO구 행복로 7, 201동 803호',bags:2,entryType:'pw',entry:'1357#',memo:'',status:'REQUESTED',phone:'010-1111-2222'},
+    {id:'A1029',date:t,dong:'초록동',addr:'OO구 초록길 21, 502호',bags:2,kg:4.2,actualBags:2,entryType:'call',entry:null,memo:'',status:'PAID',photos:1,phone:'010-5555-6666'},
+    {id:'A1030',date:t,dong:'초록동',addr:'OO구 초록길 3, 101호',bags:4,kg:7.8,actualBags:5,entryType:'free',entry:null,memo:'',status:'DUE',photos:1,phone:'010-7777-8888'},
+    {id:'A1034',date:tm,dong:'새싹동',addr:'OO구 새싹로 19, 1104호',bags:2,entryType:'pw',entry:'#0909',memo:'',status:'REQUESTED',phone:'010-3333-4444'},
+    {id:'A1035',date:tm,dong:'행복동',addr:'OO구 행복로 50',bags:1,entryType:'free',entry:null,memo:'',status:'CANCELED',phone:'010-4444-5555'},
+  ];
+}
+function seedMine(){
+  const u=S.user;
+  S.requests.push({id:'A1012',mine:true,date:dkey(addDays(-12)),dong:u.addr.dong,addr:u.addr.road+', '+u.addr.detail,bags:2,kg:3.4,actualBags:2,entryType:'pw',entry:null,memo:'',status:'PAID',photos:2,phone:u.phone});
+}
+seed();
+
+// ---------- 화면 정의 ----------
+const SC = {};
+const CTABS=[{k:'home',l:'홈',i:'home'},{k:'apply',l:'신청',i:'plus'},{k:'history',l:'이용내역',i:'list'},{k:'my',l:'마이',i:'user'}];
+const ATABS=[{k:'alist',l:'수거 목록',i:'truck'},{k:'adue',l:'미결제',i:'won'},{k:'asettings',l:'설정',i:'gear'}];
+const OPEN_SCREENS=['onboard','phone','terms','address','card','doc'];
+
+/* ===== 손님 앱 ===== */
+SC.onboard = () => ({bare:true, body:`
+  <div class="onb">
+    <div class="proto-tip">프로토타입이에요. 위쪽 <b>⚙ 설정</b>에서 요금·결제 방식과 디자인을 바꿔 볼 수 있어요. <b style="background:#FFF4C2;padding:0 3px;border-radius:4px">노란 메모</b>는 사장님께 확인할 내용이에요.</div>
+    <div class="logo">${ic('bag',44)}</div>
+    <h2 class="onb-title">문 앞에 두면<br>저희가 가져갈게요</h2>
+    <p class="sub">수거앱(가칭) · 비대면 쓰레기 수거</p>
+    <div class="steps">
+      <div class="step"><i>1</i><div><b>앱으로 신청</b><span>날짜를 고르고 출입 방법을 남겨요</span></div></div>
+      <div class="step"><i>2</i><div><b>문 앞에 배출</b><span>수거 시간 전에 내놓기만 하세요</span></div></div>
+      <div class="step"><i>3</i><div><b>사진 확인 후 ${S.pay==='auto'?'자동 결제':'결제'}</b><span>수거 사진과 금액을 앱으로 보내드려요</span></div></div>
+    </div>
+    ${ask('앱 이름과 로고, 쓰고 싶은 색이 있나요? 지금 이름과 디자인은 임시예요.')}
+  </div>`,
+  bottom:`<button class="btn" onclick="A.go('phone')">시작하기</button><p class="tiny center" style="margin-top:0">이미 가입했다면 휴대폰 인증으로 바로 로그인돼요</p>`});
+
+SC.phone = () => {const t=S.tmp;return {title:'휴대폰 인증',back:true,body:`
+  <h2 class="h2">휴대폰 번호로 시작해요</h2>
+  <p class="sub">수거 안내와 결제 알림을 이 번호로 보내드려요.</p>
+  <label class="label">휴대폰 번호</label>
+  <div class="row"><input class="input" inputmode="numeric" placeholder="010-0000-0000" value="${esc(t.phone||'')}" oninput="S.tmp.phone=this.value"><button class="btn sm line" onclick="A.sendCode()">${t.sent?'재발송':'인증번호 받기'}</button></div>
+  ${t.sent?`<label class="label">인증번호</label><div class="field-wrap"><input class="input" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" oninput="S.tmp.code=this.value"><span class="timer">2:59</span></div><p class="tiny">프로토타입이라 아무 숫자나 넣거나 비워 둬도 돼요.</p>`:''}
+  ${ask('손님 가입은 휴대폰 문자 인증으로 할까요? 카카오 로그인을 넣으면 애플 로그인도 같이 넣어야 해서 일이 두 배가 돼요.')}`,
+  bottom:`<button class="btn" ${t.sent?'':'disabled'} onclick="A.verify()">확인</button>`};};
+
+SC.terms = () => {const a=S.tmp.terms||(S.tmp.terms={age:false,tos:false,pi:false,mkt:false});
+  const all=a.age&&a.tos&&a.pi&&a.mkt, req=a.age&&a.tos&&a.pi;
+  const tr=(k,label,view)=>`<div class="term"><button class="term-check" onclick="A.term('${k}')">${chk(a[k])}<span>${label}</span></button>${view?`<button class="link" onclick="A.go('doc',{t:'${view}'})">보기</button>`:''}</div>`;
+  return {title:'약관 동의',back:true,body:`
+  <h2 class="h2">서비스 이용을 위해<br>동의가 필요해요</h2>
+  <button class="check-all" onclick="A.termAll()">${chk(all)}<b>전체 동의</b></button>
+  <div class="terms">
+    ${tr('age','[필수] 만 14세 이상이에요','')}
+    ${tr('tos','[필수] 이용약관','이용약관')}
+    ${tr('pi','[필수] 개인정보 수집·이용','개인정보처리방침')}
+    ${tr('mkt','[선택] 혜택·이벤트 알림 받기','마케팅 정보 수신')}
+  </div>
+  <p class="tiny">동의한 약관의 버전과 날짜는 기록으로 남겨요.</p>`,
+  bottom:`<button class="btn" ${req?'':'disabled'} onclick="A.termsDone()">동의하고 계속</button>`};};
+
+SC.address = (p) => {const t=S.tmp, sel=t.sel!=null?ADDR[t.sel]:null;return {title:p.first?'주소 등록':'주소 변경',back:true,body:`
+  <h2 class="h2">어디로 수거하러 갈까요?</h2>
+  <p class="sub">위치(GPS)는 쓰지 않고 주소 검색으로만 받아요.</p>
+  <div class="row mt"><input class="input" placeholder="도로명, 건물명 또는 지번" value="${esc(t.q||'')}" oninput="S.tmp.q=this.value" onkeydown="if(event.key==='Enter')A.searchAddr()"><button class="btn sm line" onclick="A.searchAddr()">검색</button></div>
+  ${t.searched?`<div class="list">${ADDR.map((a,i)=>`<button class="h-item" style="${t.sel===i?'border-color:var(--primary)':''}" onclick="A.pickAddr(${i})"><b>${a.road}</b><span class="sub">지번 ${a.jibun}</span></button>`).join('')}</div>`:'<p class="tiny">예: 행복로 12 (아무거나 넣고 검색해 보세요)</p>'}
+  ${sel?(sel.ok?`<div class="okmsg">${ic('check',16)} 수거하는 지역이에요</div><label class="label">상세 주소</label><input class="input" placeholder="동·호수 (예: 101동 1203호)" value="${esc(t.detail||'')}" oninput="S.tmp.detail=this.value">`
+    :`<div class="errmsg">${ic('alert',16)} 아직 수거하지 않는 지역이에요</div><p class="tiny">지역이 넓어지면 알려드릴게요.</p>`):''}
+  ${ask('수거 가능한 지역을 구·동 단위로 알려주세요.')}`,
+  bottom:`<button class="btn" ${sel&&sel.ok?'':'disabled'} onclick="A.saveAddr(${!!p.first})">이 주소로 등록</button>`};};
+
+SC.card = (p) => ({title:'결제 카드 등록',back:true,body:`
+  <h2 class="h2">수거가 끝나면<br>등록한 카드로 결제돼요</h2>
+  <p class="sub">카드 번호는 저희가 저장하지 않아요. 결제대행사가 안전하게 보관해요.</p>
+  <div class="card" style="text-align:center;border-style:dashed;padding:28px 16px">${ic('card',32)}<p style="font-weight:700;margin-top:8px">카드 등록창</p><p class="tiny">실제 앱에서는 결제대행사(토스페이먼츠) 화면이 열려요.<br>프로토타입에서는 버튼만 누르면 등록돼요.</p></div>
+  <button class="check-row" onclick="S.tmp.autoAgree=!S.tmp.autoAgree;A.render()">${chk(S.tmp.autoAgree)}<span>[필수] 수거가 끝나고 확정된 금액이 이 카드로 자동 결제되는 것에 동의해요</span></button>
+  ${ask('카드를 등록해 두고 자동으로 결제할까요, 수거 후 손님이 직접 결제할까요? ⚙ 설정에서 두 방식을 비교해 보세요.')}`,
+  bottom:`<button class="btn" ${S.tmp.autoAgree?'':'disabled'} onclick="A.saveCard(${!!p.first})">카드 등록하기</button>`});
+
+SC.home = () => {const u=S.user,due=myDue();
+  const act=S.requests.filter(r=>r.mine&&r.status==='REQUESTED').sort((a,b)=>a.date.localeCompare(b.date))[0];
+  return {tab:'home',
+  header:`<button class="addr-pill" onclick="A.go('addrManage')">${ic('pin',18)}<span>${esc(shortAddr(u.addr))}</span>${ic('chev',14)}</button>`,
+  right:`<button class="icon" onclick="A.toast('알림함 (프로토타입에선 생략)')" aria-label="알림">${ic('bell')}</button>`,
+  body:`
+  ${due?`<button class="due-banner" onclick="A.openDue()">${ic('alert',20)}<div><b>${S.pay==='auto'?'결제가 실패한 수거가 있어요':'결제할 수거가 있어요'}</b><span>${won(amountOf(due))} · 결제 전에는 새 신청이 제한돼요</span></div>${ic('chev',16)}</button>`:''}
+  ${act?`<button class="card active-card" onclick="A.go('detail',{id:'${act.id}'})"><span class="badge b-req">신청 접수</span><b>${dateLabel(act.date)} 수거 예정</b><span class="sub">${act.slot?act.slot+' 사이에 방문해요':'정확한 시간은 전날 알려드려요'}</span></button>`:''}
+  <button class="hero" onclick="A.tab('apply')"><div>
+    <span class="hero-tag">1분이면 신청 끝</span>
+    <b>수거 신청하기</b>
+    <span>${S.price==='weight'?`기본 ${won(minPrice())}부터 · 무게에 따라 추가`:`봉투 1개 ${won(P.perBag)}`}</span><br>
+    <span class="go">지금 신청하기 →</span></div>
+    <div class="hero-ic">${ic('truck',56)}</div></button>
+  <h3 class="sec">이렇게 이용해요</h3>
+  <div class="mini-steps">
+    <div>${ic('plus',22)}<b>신청</b>날짜 고르기</div>
+    <div>${ic('bag',22)}<b>배출</b>문 앞에 두기</div>
+    <div>${ic('camera',22)}<b>확인</b>사진·금액 알림</div>
+  </div>
+  <h3 class="sec">수거 품목</h3>
+  <div class="card"><div class="items">
+    <div><b class="ok">가져가요</b><p>일반 생활쓰레기, 재활용품, 밀봉한 음식물</p></div>
+    <div><b class="no">못 가져가요</b><p>대형·건축 폐기물, 위험물, 주사기·약품</p></div></div></div>
+  ${ask('가져갈 수 있는 것과 못 가져가는 것을 알려주세요. 위는 예시예요.')}
+  <button class="card link-card" onclick="A.toast('전화 또는 카카오톡 채널로 연결돼요')">${ic('phone',18)}<span>고객센터 · 문의하기</span>${ic('chev',16)}</button>`};};
+
+SC.apply = () => {const u=S.user,f=S.form||(S.form=newForm()),due=myDue();
+  if(due)return {tab:'apply',title:'수거 신청',body:`<div class="empty">${ic('alert',40)}<b>결제하지 않은 수거가 있어요</b><p>결제를 마치면 새로 신청할 수 있어요.</p><button class="btn sm" onclick="A.openDue()">${won(amountOf(due))} 결제하러 가기</button></div>${ask('돈을 안 내는 손님이 지금도 있나요? 결제 전에는 새 신청을 막는 방식이면 될까요?')}`};
+  if(S.pay==='auto'&&!u.card)return {tab:'apply',title:'수거 신청',body:`<div class="empty">${ic('card',40)}<b>결제 카드를 먼저 등록해 주세요</b><p>수거가 끝나면 등록한 카드로 자동 결제돼요.</p><button class="btn sm" onclick="A.go('card',{})">카드 등록하기</button></div>`};
+  return {tab:'apply',title:'수거 신청',body:`
+  <section class="sec-block" style="padding-top:6px"><h3 class="q">어디서 가져갈까요?</h3>
+    <div class="addr-card">${ic('pin',20)}<div><b>${esc(u.addr.road)}</b><span>${esc(u.addr.detail)}</span></div><button class="btn xs line" onclick="A.openAddr(false)">변경</button></div></section>
+  <section class="sec-block"><h3 class="q">언제 가져갈까요?</h3>
+    <p class="hint">오늘 ${P.cutoff}시 전에 신청하면 오늘 밤에 가져가요. 6일 뒤까지 예약할 수 있어요.</p>
+    <div class="chips-x">${dateChips().map(d=>`<button class="dchip ${f.date===d.key?'on':''}" ${d.off?'disabled':''} onclick="A.setF('date','${d.key}')"><b>${d.top}</b><span>${d.off?d.offText:d.sub}</span></button>`).join('')}</div>
+    ${ask(`수거 요일과 시간, 당일 신청 마감 시각(지금은 예시로 ${P.cutoff}시), 하루 최대 몇 건까지 가능한지 알려주세요. '마감'은 그날 건수가 다 찬 경우예요.`)}
+    ${S.slot==='time'?`<h3 class="q" style="margin-top:20px">몇 시쯤 가져갈까요?</h3><div class="chips">${SLOTS.map(s=>`<button class="chip ${f.slot===s?'on':''}" onclick="A.setF('slot','${s}')">${s}</button>`).join('')}</div>`
+      :`<p class="hint" style="margin-top:14px">정확한 수거 시간은 전날 알림으로 알려드려요.</p>`}
+    ${ask('손님이 시간대까지 고르게 할까요, 날짜만 고르고 시간은 사장님이 정해서 알려줄까요? ⚙ 설정에서 비교해 보세요.')}</section>
+  <section class="sec-block">${S.price==='bag'
+    ?`<h3 class="q">봉투가 몇 개인가요?</h3><div class="stepper-row"><div><b>봉투 수</b><span>20L 기준 · 1개 ${won(P.perBag)}</span></div><div class="stepper"><button onclick="A.bags(-1)" aria-label="빼기">−</button><b>${f.bags}</b><button onclick="A.bags(1)" aria-label="더하기">+</button></div></div><p class="hint">현장에서 봉투 수가 다르면 사진과 함께 알려드리고 실제 수량으로 계산해요.</p>`
+    :`<h3 class="q">요금은 무게로 정해져요</h3><div class="price-table"><div><span>기본요금</span><b>${won(P.base)}</b></div><div><span>1kg당</span><b>${won(P.perKg)}</b></div><div><span>최소 적용</span><b>${P.minKg}kg</b></div></div><p class="hint">수거 후 저울로 잰 무게와 사진을 보여드리고 금액을 정해요.</p>`}
+    ${ask('요금은 무게로 받나요, 봉투 수로 받나요? 실제 요금표를 보내주세요. 지금 숫자는 예시예요.')}</section>
+  <section class="sec-block"><h3 class="q">공동현관은 어떻게 들어가나요?</h3>
+    <div class="seg">${[['pw','비밀번호'],['free','자유 출입'],['call','경비실 호출']].map(([k,l])=>`<button class="${f.entryType===k?'on':''}" onclick="A.setF('entryType','${k}')">${l}</button>`).join('')}</div>
+    ${f.entryType==='pw'?`<input class="input mt" placeholder="예: #1234*" value="${esc(f.entry)}" oninput="S.form.entry=this.value">`:''}
+    <p class="hint lock">${ic('lock',14)} 출입 정보는 수거가 끝나면 바로 지워요.</p>
+    ${ask('공동현관 비밀번호는 지금 손님에게 어떻게 받고 계세요?')}</section>
+  <section class="sec-block"><h3 class="q">문 앞 사진<span class="opt">선택</span></h3>
+    <div class="photos">${f.photo?`<div class="ph filled">${ic('bag',26)}<span>내 사진</span></div>`:''}<button class="ph add" onclick="A.setF('photo',!S.form.photo)">${ic('camera',22)}<span>${f.photo?'지우기':'사진 추가'}</span></button></div></section>
+  <section class="sec-block"><h3 class="q">요청사항<span class="opt">선택</span></h3>
+    <textarea class="input mt" rows="3" placeholder="예: 문 앞 오른쪽에 둘게요" oninput="S.form.memo=this.value">${esc(f.memo)}</textarea></section>`,
+  bottom:`<div class="sum-row"><span>예상 금액</span><b>${estText(f)}</b></div><button class="btn" onclick="A.toConfirm()">다음</button>`};};
+
+SC.confirm = () => {const f=S.form,u=S.user;return {title:'신청 확인',back:true,body:`
+  <div class="card rows">
+    ${row('수거 날짜',dateLabel(f.date)+(f.slot?' · '+f.slot:''))}
+    ${row('주소',esc(u.addr.road)+'<br>'+esc(u.addr.detail))}
+    ${row('출입 방법',entryText(f.entryType,f.entry,true))}
+    ${S.price==='bag'?row('봉투',f.bags+'개 (20L)'):row('요금 기준','무게 (수거 후 확정)')}
+    ${f.memo?row('요청사항',esc(f.memo)):''}
+  </div>
+  <h3 class="sec">결제 안내</h3>
+  <div class="card notice">${payNotice()}</div>
+  ${ask('금액이 달라지면(봉투가 더 많거나 무게가 많을 때) 손님 확인 후 결제할까요, 미리 정한 규칙대로 바로 결제할까요?')}
+  <h3 class="sec">취소 안내</h3>
+  <div class="card notice"><p>수거 전날 ${P.cancelHour}시까지는 무료로 취소할 수 있어요.</p><p>그 뒤에 취소하거나, 가 보니 쓰레기가 없으면 출장비 ${won(P.cancelFee)}이 생겨요.</p><p class="tiny">숫자는 예시예요.</p></div>
+  ${ask('손님이 취소하거나, 가 보니 쓰레기가 없을 때 지금은 어떻게 하세요?')}
+  <button class="check-row" onclick="S.form.agree=!S.form.agree;A.render()">${chk(f.agree)}<span>[필수] 위 결제·취소 안내를 확인했어요</span></button>`,
+  bottom:`<div class="sum-row"><span>예상 금액</span><b>${estText(f)}</b></div><button class="btn" ${f.agree?'':'disabled'} onclick="A.submit()">신청하기</button>`};};
+
+SC.done = (p) => {const r=byId(p.id);return {bare:true,body:`
+  <div class="done-wrap"><div class="done-ic">${ic('check',42)}</div>
+  <h2 class="h2 center">신청이 완료됐어요</h2>
+  <p class="sub center">${dateLabel(r.date)}${r.slot?' '+r.slot:''}에 가져갈게요.<br>${r.slot?'':'정확한 시간은 전날 알림으로 알려드려요.<br>'}그 전에 문 앞에 내놓아 주세요.</p></div>`,
+  bottom:`<button class="btn" onclick="A.openFromDone('${r.id}')">신청 내역 보기</button><button class="btn ghost" onclick="A.tab('home')">홈으로</button>`};};
+
+SC.history = () => {const list=S.requests.filter(r=>r.mine).sort((a,b)=>b.date.localeCompare(a.date));
+  const amt=r=>r.status==='REQUESTED'?'수거 전':['DUE','PAID'].includes(r.status)?won(amountOf(r)):r.status==='CANCELED'?'취소됨':'수거 불가';
+  return {tab:'history',title:'이용내역',body:list.length
+    ?`<div class="list">${list.map(r=>`<button class="h-item" onclick="A.go('detail',{id:'${r.id}'})"><div class="h-top"><span>${dateLabel(r.date)}</span>${badge(r)}</div><b>${esc(r.addr)}</b><span class="sub">${amt(r)}</span></button>`).join('')}</div>`
+    :`<div class="empty">${ic('list',40)}<b>아직 신청 내역이 없어요</b></div>`};};
+
+SC.detail = (p) => {const r=byId(p.id);if(!r)return SC.history();
+  const auto=S.pay==='auto',isDone=['DUE','PAID'].includes(r.status);let ht,hs;
+  switch(r.status){
+    case 'REQUESTED':ht='수거 예정';hs=`${dateLabel(r.date)}${r.slot?' '+r.slot:''} · 문 앞에 내놓아 주세요`;break;
+    case 'DUE':ht=auto?'결제에 실패했어요':'결제를 기다리고 있어요';hs=auto?'카드를 확인하고 다시 결제해 주세요':'사진과 금액을 확인하고 결제해 주세요';break;
+    case 'PAID':ht='수거 완료';hs='이용해 주셔서 고마워요';break;
+    case 'CANCELED':ht='취소된 신청이에요';hs='필요하면 다시 신청해 주세요';break;
+    default:ht='수거하지 못했어요';hs=r.reason||'';}
+  const steps=[['신청 접수','신청 내용을 확인했어요',true],
+    ['수거 예정',`${dateLabel(r.date)}${r.slot?' '+r.slot:' · 시간은 전날 알려드려요'}`,true],
+    ['수거 완료',S.price==='weight'?'저울 무게와 사진으로 확인해요':'봉투 수와 사진으로 확인해요',isDone],
+    ['결제 완료',auto?'등록 카드로 자동 결제':'앱에서 직접 결제',r.status==='PAID']];
+  let bottom='';
+  if(r.status==='REQUESTED')bottom=`<button class="btn line" onclick="A.askCancel('${r.id}')">신청 취소</button>`;
+  if(r.status==='DUE')bottom=auto?`<button class="btn" onclick="A.retryAuto('${r.id}')">카드 바꾸고 다시 결제</button>`:`<button class="btn" onclick="A.go('pay',{id:'${r.id}'})">${won(amountOf(r))} 결제하기</button>`;
+  return {title:'신청 상세',back:true,right:`<button class="icon" onclick="A.toast('고객센터로 전화 연결돼요')" aria-label="고객센터 전화">${ic('phone',20)}</button>`,body:`
+  <div class="st-hero"><span class="st-id">신청번호 ${r.id}</span><b>${ht}</b><p>${hs}</p></div>
+  ${['CANCELED','UNAVAILABLE'].includes(r.status)?'':`<div class="tl">${steps.map(s=>`<div class="tl-step ${s[2]?'done':''}"><span class="tl-dot">${s[2]?ic('check',14):''}</span><div><b>${s[0]}</b><p>${s[1]}</p></div></div>`).join('')}</div>`}
+  ${isDone?`<div class="card"><h3 class="card-t">수거 결과</h3>${resultRows(r)}<div class="photos">${photoTiles(r)}</div></div>
+    <div class="card"><h3 class="card-t">${r.status==='PAID'?'결제 내역':'결제할 금액'}</h3>${breakdown(r)}${r.status==='PAID'?`<p class="tiny">${auto?esc(S.user.card||'등록 카드')+' 자동 결제':'카드 결제'} 완료</p>`:''}</div>`:''}
+  <div class="card rows">${row('주소',esc(r.addr))}${row('출입 방법',r.status==='REQUESTED'?entryText(r.entryType,r.entry,true):'<span class="sub">수거가 끝나 지웠어요</span>')}${S.price==='bag'?row('신청 봉투',r.bags+'개'):''}${row('요청사항',r.memo?esc(r.memo):'없음')}</div>
+  ${r.status==='REQUESTED'?`<div class="proto-box"><b>프로토타입 전용</b><br>수거가 끝난 뒤 화면을 미리 볼 수 있어요.<div class="split mt"><button class="btn sm line" onclick="A.viewAsAdmin('${r.id}')">관리자로 처리해 보기</button><button class="btn sm line" onclick="A.simComplete('${r.id}')">바로 완료로</button></div></div>`:''}`,
+  bottom};};
+
+SC.pay = (p) => {const r=byId(p.id),m=S.tmp.payMethod||'card';return {title:'결제하기',back:true,body:`
+  <div class="card" style="margin-top:6px"><h3 class="card-t">수거 결과</h3>${resultRows(r)}<div class="photos">${photoTiles(r)}</div></div>
+  <div class="card"><h3 class="card-t">결제 금액</h3>${breakdown(r)}</div>
+  <h3 class="sec">결제 수단</h3>
+  <div class="radio-list">${[['card','신용·체크카드'],['easy','간편결제 (토스페이·카카오페이 등)'],['bank','계좌이체']].map(([k,l])=>`<button class="radio ${m===k?'on':''}" onclick="S.tmp.payMethod='${k}';A.render()"><span class="rd"></span>${l}</button>`).join('')}</div>
+  ${m==='bank'?'<p class="hint">계좌이체는 사장님이 입금을 직접 확인해야 해요.</p>':''}
+  ${ask('계좌이체도 받아야 하나요? 현금영수증은 지금 어떻게 발급하세요?')}
+  <p class="tiny">무게나 사진이 이상하면 결제 전에 고객센터로 알려주세요.</p>`,
+  bottom:`<button class="btn" onclick="A.doPay('${r.id}')">${won(amountOf(r))} 결제하기</button>`};};
+
+SC.my = () => {const u=S.user;
+  const mi=(l,fn,v,cls)=>`<button class="${cls||''}" onclick="${fn}"><span>${l}</span>${v?`<em>${v}</em>`:''}${ic('chev',16)}</button>`;
+  return {tab:'my',title:'마이페이지',body:`
+  <div class="card profile" style="margin-top:6px">${ic('user',30)}<div><b>${maskPhone(u.phone)}</b><span>휴대폰 인증 회원</span></div></div>
+  <div class="menu">${mi('주소 관리',"A.go('addrManage')",esc(shortAddr(u.addr)))}${S.pay==='auto'?mi('결제 카드',"A.go('card',{})",esc(u.card||'미등록')):''}${mi('알림 설정',"A.go('notify')")}</div>
+  <div class="menu">${mi('고객센터 전화',"A.toast('전화 앱으로 연결돼요')")}${mi('카카오톡 채널 문의',"A.toast('카카오톡 채널로 연결돼요')")}</div>
+  <div class="menu">${mi('이용약관',"A.go('doc',{t:'이용약관'})")}${mi('개인정보처리방침',"A.go('doc',{t:'개인정보처리방침'})")}${mi('취소·환불 규정',"A.go('doc',{t:'취소·환불 규정'})")}${mi('사업자 정보',"A.go('biz')")}</div>
+  <div class="menu">${mi('로그아웃','A.logout()')}${mi('회원 탈퇴',"A.go('withdraw')",'','danger')}</div>
+  <p class="foot">상호 (요청자 상호) · 대표 (대표자) · 사업자등록번호 000-00-00000<br>통신판매업 신고 제0000-OO-0000호 · 호스팅 (호스팅 업체)</p>`};};
+
+SC.addrManage = () => ({title:'주소 관리',back:true,body:`
+  <div class="addr-card">${ic('pin',20)}<div><b>${esc(S.user.addr.road)}</b><span>${esc(S.user.addr.detail)}</span></div></div>
+  <button class="btn line mt" onclick="A.openAddr(false)">다른 주소로 바꾸기</button>
+  <p class="tiny">이미 신청한 건은 신청할 때의 주소로 수거해요.</p>`});
+
+SC.notify = () => ({title:'알림 설정',back:true,body:`
+  <div class="menu" style="margin-top:6px">
+    <button onclick="A.toast('수거 진행 알림은 끌 수 없어요 (서비스 안내)')"><span>수거·결제 진행 알림</span><span class="toggle on"></span></button>
+    <button onclick="S.user.marketing=!S.user.marketing;A.render()"><span>혜택·이벤트 알림 (광고)</span><span class="toggle ${S.user.marketing?'on':''}"></span></button>
+  </div>
+  <p class="tiny">광고성 알림은 따로 동의를 받고, 밤 9시부터 아침 8시까지는 보내지 않아요.</p>`});
+
+const DOCS = {
+  '이용약관':['서비스 범위와 이용 방법','신청·결제·취소 규칙','자동결제 동의 (카드 등록 방식일 때)','회사와 회원의 책임'],
+  '개인정보처리방침':['수집 항목: 휴대폰 번호, 주소, 공동현관 출입 정보(수거 후 즉시 삭제), 수거 사진','보유 기간: 탈퇴 시까지, 결제 기록은 법에 따라 5년','처리 위탁: 결제대행사, 서버 호스팅, 문자 발송, 푸시 알림','개인정보 보호책임자와 문의 방법'],
+  '취소·환불 규정':['수거 전날 정해진 시각까지 무료 취소','이후 취소, 쓰레기 없음 등은 출장비','회사 잘못으로 수거하지 못하면 전액 환불','무게(수량) 오류는 확인 후 차액 환불'],
+  '마케팅 정보 수신':['이벤트·할인 소식을 알림이나 문자로 보내요','언제든 마이페이지에서 끌 수 있어요'],
+};
+SC.doc = (p) => ({title:p.t,back:true,body:`
+  <div class="doc"><p>실제 문서는 출시 전에 작성해요. 앱에서는 웹페이지에 올린 문서를 열어 보여줘요. 그래서 내용이 바뀌어도 앱을 업데이트할 필요가 없어요.</p>
+  <h3>들어갈 내용</h3><ul>${(DOCS[p.t]||[]).map(x=>`<li>${x}</li>`).join('')}</ul></div>`});
+
+SC.biz = () => ({title:'사업자 정보',back:true,body:`
+  <div class="card rows" style="margin-top:6px">${row('상호','(요청자 상호)')}${row('대표자','(대표자)')}${row('사업장 주소','(사업장 주소)')}${row('사업자등록번호','000-00-00000')}${row('통신판매업 신고','제0000-OO-0000호')}${row('고객센터','000-0000-0000')}${row('호스팅','(호스팅 업체)')}</div>
+  ${ask('사업자등록증의 상호, 대표자, 주소, 사업자번호와 통신판매업 신고번호를 알려주세요. 앱에 꼭 표시해야 해요. 통신판매업 신고가 아직 없다면 알려주세요.')}`});
+
+SC.withdraw = () => {const due=myDue();return {title:'회원 탈퇴',back:true,body:due
+  ?`<div class="empty">${ic('alert',40)}<b>결제할 수거가 남아 있어요</b><p>결제를 마친 뒤 탈퇴할 수 있어요.</p></div>`
+  :`<h2 class="h2">탈퇴하기 전에<br>확인해 주세요</h2>
+  <div class="card notice"><p>등록한 주소${S.user.card?', 결제 카드':''} 정보가 바로 지워져요.</p><p>신청·결제 기록은 법에 따라 5년 동안 따로 보관한 뒤 지워요.</p><p>같은 번호로 다시 가입할 수 있어요.</p></div>
+  <button class="check-row" onclick="S.tmp.wd=!S.tmp.wd;A.render()">${chk(S.tmp.wd)}<span>위 내용을 확인했어요</span></button>`,
+  bottom:due?'':`<button class="btn danger" ${S.tmp.wd?'':'disabled'} onclick="A.withdraw()">탈퇴하기</button>`};};
+
+/* ===== 관리자 ===== */
+SC.alogin = () => ({bare:true,body:`
+  <div class="onb"><div class="logo">${ic('truck',42)}</div>
+  <h2 class="onb-title">관리자</h2><p class="sub">수거 현장에서 폰으로 쓰는 화면이에요</p>
+  <div class="form">
+    <label class="label">아이디</label><input class="input" placeholder="아이디" autocomplete="off">
+    <label class="label">비밀번호</label><input class="input" type="password" placeholder="비밀번호" autocomplete="off">
+    <label class="label">인증 앱 6자리 (OTP)</label><input class="input" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
+  </div>
+  <p class="tiny" style="text-align:left;width:100%">프로토타입이라 비워 두고 눌러도 돼요. 누가 언제 접속했는지 기록이 남아요.</p>
+  ${ask('수거하는 분이 몇 명인가요? 한 분씩 계정을 드리면 누가 처리했는지 기록이 남아서 좋아요.')}</div>`,
+  bottom:`<button class="btn" onclick="A.adminLogin()">로그인</button>`});
+
+SC.alist = () => {const d=S.adate,key=dkey(addDays(d)),f=S.afilter;
+  const all=S.requests.filter(r=>r.date===key);
+  const FL={all:()=>true,todo:r=>r.status==='REQUESTED',due:r=>r.status==='DUE',done:r=>r.status==='PAID',off:r=>['CANCELED','UNAVAILABLE'].includes(r.status)};
+  const list=all.filter(FL[f]).sort((a,b)=>a.dong.localeCompare(b.dong,'ko')||a.addr.localeCompare(b.addr,'ko'));
+  const fchips=[['all','전체'],['todo','수거 전'],['due',S.pay==='auto'?'결제 실패':'결제 대기'],['done','완료'],['off','취소·불가']];
+  return {tab:'alist',title:'수거 목록',right:`<button class="icon" onclick="A.toast('새 신청이 들어오면 목록이 저절로 새로고침돼요')" aria-label="알림">${ic('bell')}</button>`,body:`
+  <div class="seg" style="margin-top:4px">${[0,1].map(i=>`<button class="${d===i?'on':''}" onclick="S.adate=${i};A.render()">${i?'내일':'오늘'} ${fmtDate(addDays(i))}</button>`).join('')}</div>
+  <div class="stat-row"><div><b>${all.filter(r=>r.status!=='CANCELED').length}</b><span>신청</span></div><div><b>${all.filter(r=>r.status==='REQUESTED').length}</b><span>수거 전</span></div><div><b>${P.dailyMax}</b><span>하루 한도</span></div></div>
+  <div class="chips">${fchips.map(([k,l])=>`<button class="chip ${f===k?'on':''}" onclick="S.afilter='${k}';A.render()">${l}</button>`).join('')}</div>
+  <p class="hint">동네 순으로 정렬했어요. 다니는 순서대로 보기 좋게요.</p>
+  <div class="list">${list.map(r=>`<button class="a-item" onclick="A.go('adetail',{id:'${r.id}'})"><div class="h-top"><b>${r.dong}</b>${badge(r)}</div><span class="addr">${esc(r.addr)}</span><div class="meta">${S.price==='bag'?`봉투 ${r.bags}개`:'무게 측정'}${r.slot?' · '+r.slot:''}${r.memo?' · 메모 있음':''}${r.mine?' · <em>내가 신청한 건</em>':''}</div></button>`).join('')||'<div class="empty small">해당하는 신청이 없어요</div>'}</div>`};};
+
+function entryAdmin(r){
+  if(r.status!=='REQUESTED')return '<p class="sub">수거가 끝나 출입 정보를 지웠어요.</p>';
+  if(r.entryType==='free')return '<p><b>자유 출입</b></p>';
+  if(r.entryType==='call')return '<p><b>경비실 호출</b></p>';
+  if(S.revealed[r.id])return `<div class="secret">${esc(r.entry)}</div><p class="tiny" style="margin-top:0">조회 기록이 남았어요 (관리자 · ${S.revealed[r.id]})</p>`;
+  return `<div class="secret masked">● ● ● ● ●</div><button class="btn sm line" onclick="A.reveal('${r.id}')">비밀번호 보기</button><p class="tiny">볼 때마다 누가 언제 봤는지 기록이 남아요.</p>`;}
+
+SC.adetail = (p) => {const r=byId(p.id);return {title:'신청 '+r.id,back:true,right:badge(r)+'<span style="width:8px"></span>',body:`
+  <div class="card" style="margin-top:6px"><div class="addr-big">${ic('pin',20)}<div><b>${esc(r.addr)}</b><span>${r.dong} · ${dateLabel(r.date)}${r.slot?' '+r.slot:''}</span></div></div>
+    <div class="split mt"><button class="btn sm line" onclick="A.toast('지도 앱(카카오맵·네이버지도)으로 열려요')">지도로 보기</button><button class="btn sm line" onclick="A.toast('주소를 복사했어요')">주소 복사</button></div></div>
+  <div class="card"><h3 class="card-t">${ic('lock',16)} 공동현관</h3>${entryAdmin(r)}</div>
+  <div class="card rows">${S.price==='bag'?row('신청 봉투',r.bags+'개'):row('요금 기준','무게 (현장에서 측정)')}${row('요청사항',r.memo?esc(r.memo):'없음')}${row('손님 사진',r.photo?'있음':'없음')}
+    ${r.photo?`<div class="photos">${`<div class="ph filled">${ic('bag',26)}<span>손님 사진</span></div>`}</div>`:''}</div>
+  <div class="card cust"><div><b>${maskPhone(r.phone)}</b><span>손님 연락처</span></div><button class="btn sm" onclick="A.toast('전화를 걸어요')">${ic('phone',16)} 전화</button></div>
+  ${['DUE','PAID'].includes(r.status)?`<div class="card"><h3 class="card-t">처리 결과</h3>${resultRows(r)}${breakdown(r)}</div>`:''}
+  ${r.status==='UNAVAILABLE'?`<div class="card"><h3 class="card-t">수거 불가</h3><p class="sub">${esc(r.reason||'')}</p></div>`:''}`,
+  bottom:r.status==='REQUESTED'?`<div class="split"><button class="btn line" onclick="A.go('aunavail',{id:'${r.id}'})">수거 불가</button><button class="btn" onclick="A.go('acomplete',{id:'${r.id}'})">완료 처리</button></div>`:''};};
+
+function cAmount(c){return S.price==='weight'?calcWeight(parseFloat(c.kg)||0):calcBags(c.bags);}
+SC.acomplete = (p) => {const r=byId(p.id);
+  if(!S.tmp.c||S.tmp.c.id!==r.id)S.tmp.c={id:r.id,kg:'',bags:r.bags,photos:[],fail:false};
+  const c=S.tmp.c;
+  return {title:'완료 처리',back:true,body:`
+  <p class="sub" style="margin-top:4px">${r.id} · ${esc(r.addr)}</p>
+  ${S.price==='weight'
+    ?`<label class="label">저울로 잰 무게</label><div class="field-wrap"><input class="input big" inputmode="decimal" placeholder="0.0" value="${esc(c.kg)}" oninput="A.kgInput(this.value)"><span class="unit">kg</span></div><p class="hint">${P.minKg}kg보다 가벼우면 ${P.minKg}kg로 계산해요.</p>${ask('저울을 쓰고 계신가요? 무게로 돈을 받으려면 검정받은 저울을 써야 할 수 있어요.')}`
+    :`<label class="label">실제 봉투 수</label><div class="stepper-row"><div><b>봉투 수</b><span>신청 ${r.bags}개</span></div><div class="stepper"><button onclick="A.cbags(-1)" aria-label="빼기">−</button><b>${c.bags}</b><button onclick="A.cbags(1)" aria-label="더하기">+</button></div></div>${c.bags!==r.bags?`<p class="warnmsg">${ic('alert',16)} 신청보다 ${Math.abs(c.bags-r.bags)}개 ${c.bags>r.bags?'많아요':'적어요'}. 손님에게 사진과 함께 알려요.</p>`:''}`}
+  <label class="label">수거 사진</label>
+  <div class="photos">${c.photos.map(s=>`<div class="ph filled"><img src="${s}" alt="수거 사진"></div>`).join('')}<label class="ph add">${ic('camera',22)}<span>촬영</span><input type="file" accept="image/*" capture="environment" hidden onchange="A.addPhoto(this)"></label></div>
+  <p class="hint">${S.price==='weight'?'저울 눈금과 봉투가 함께 보이게 찍어 주세요.':'봉투가 모두 보이게 찍어 주세요.'} 폰에서 열면 실제 카메라가 켜져요. 사진은 일정 기간 뒤 자동으로 지워져요.</p>
+  ${S.pay==='auto'?`<button class="check-row" onclick="S.tmp.c.fail=!S.tmp.c.fail;A.render()">${chk(c.fail)}<span class="sub">(프로토타입) 결제 실패 상황으로 보기</span></button>`:''}
+  ${ask('수거가 끝나면 이 화면에서 무게(봉투 수)와 사진을 넣어 완료 처리하는 방식이면 괜찮을까요?')}`,
+  bottom:`<div class="sum-row"><span>확정 금액</span><b id="camt">${won(cAmount(c))}</b></div><button class="btn" onclick="A.complete('${r.id}')">${S.pay==='auto'?'완료하고 결제하기':'완료하고 손님에게 결제 요청'}</button>`};};
+
+SC.aresult = (p) => {const r=byId(p.id),ok=r.status==='PAID';
+  let t,d;
+  if(S.pay==='auto'){t=ok?'결제까지 끝났어요':'결제에 실패했어요';d=ok?`${won(amountOf(r))}이 손님 카드로 결제됐어요.<br>손님에게 사진과 결제 알림을 보냈어요.`:'손님에게 카드 확인 문자를 보냈어요.<br>미결제 목록에서 다시 시도할 수 있어요.';}
+  else{t='완료 처리했어요';d=`손님에게 사진과 함께 ${won(amountOf(r))} 결제 요청 알림을 보냈어요.<br>결제하지 않으면 미결제 목록에 남아요.`;}
+  return {bare:true,body:`<div class="res"><div class="res-ic ${S.pay==='auto'&&!ok?'bad':''}">${ic(S.pay==='auto'&&!ok?'alert':'check',40)}</div><h2 class="h2">${t}</h2><p class="sub">${d}</p></div>`,
+  bottom:`<button class="btn" onclick="A.tab('alist')">목록으로</button>${r.mine?`<button class="btn ghost" onclick="A.viewAsCustomer('${r.id}')">손님 화면에서 보기</button>`:''}`};};
+
+SC.aunavail = (p) => {const r=byId(p.id);if(!S.tmp.u||S.tmp.u.id!==r.id)S.tmp.u={id:r.id,reason:'',memo:''};const u=S.tmp.u;
+  const RS=['문 앞에 쓰레기가 없어요','수거할 수 없는 품목이에요','건물에 들어갈 수 없어요','기타'];
+  return {title:'수거 불가 처리',back:true,body:`
+  <p class="sub" style="margin-top:4px">${r.id} · ${esc(r.addr)}</p>
+  <h3 class="sec">사유</h3>
+  <div class="radio-list">${RS.map(x=>`<button class="radio ${u.reason===x?'on':''}" onclick="S.tmp.u.reason='${x}';A.render()"><span class="rd"></span>${x}</button>`).join('')}</div>
+  <label class="label">메모 (손님에게 보여요)</label><textarea class="input" rows="3" placeholder="예: 공동현관 비밀번호가 맞지 않았어요" oninput="S.tmp.u.memo=this.value">${esc(u.memo)}</textarea>
+  ${ask('가 보니 쓰레기가 없거나 못 가져가는 경우 출장비를 받나요? 얼마인가요?')}`,
+  bottom:`<button class="btn" ${u.reason?'':'disabled'} onclick="A.doUnavail('${r.id}')">수거 불가로 처리</button>`};};
+
+SC.adue = () => {const list=S.requests.filter(r=>r.status==='DUE');const auto=S.pay==='auto';
+  return {tab:'adue',title:auto?'결제 실패':'미결제',body:`
+  <p class="hint" style="margin-top:4px">${auto?'카드 결제가 실패한 건이에요. 손님에게는 카드 확인 문자가 나갔어요.':'수거는 끝났지만 손님이 아직 결제하지 않은 건이에요. 결제 전에는 손님의 새 신청이 막혀요.'}</p>
+  <div class="list">${list.map(r=>`<div class="a-item"><div class="h-top"><b>${r.dong}</b>${badge(r)}</div><span class="addr">${esc(r.addr)}</span><div class="meta">${dateLabel(r.date)} · <b style="color:var(--text)">${won(amountOf(r))}</b></div>
+    <div class="split mt"><button class="btn sm line" onclick="A.toast('전화를 걸어요')">${ic('phone',16)} 전화</button><button class="btn sm" onclick="A.dueAction('${r.id}')">${auto?'다시 결제 시도':'결제 알림 다시 보내기'}</button></div></div>`).join('')||`<div class="empty">${ic('check',40)}<b>밀린 결제가 없어요</b></div>`}</div>`};};
+
+SC.asettings = () => {
+  const num=(label,k,unit)=>`<div class="set-row"><span>${label}</span><div class="field-wrap"><input class="input" type="number" inputmode="numeric" value="${P[k]}" oninput="P['${k}']=+this.value||0" style="padding-right:${unit?'40px':'14px'}">${unit?`<span class="unit" style="right:12px;font-size:13px">${unit}</span>`:''}</div></div>`;
+  return {tab:'asettings',title:'설정',body:`
+  <p class="hint" style="margin-top:4px">요금과 규칙은 사장님이 여기서 직접 바꿀 수 있게 할 예정이에요. 바꾸면 손님 앱에 바로 반영돼요.</p>
+  <div class="card"><h3 class="card-t">요금 (${S.price==='weight'?'무게':'봉투'} 기준)</h3>
+    ${S.price==='weight'?num('기본요금','base','원')+num('1kg당','perKg','원')+num('최소 적용 무게','minKg','kg'):num('봉투 1개 (20L)','perBag','원')}</div>
+  <div class="card"><h3 class="card-t">신청 규칙</h3>
+    ${num('당일 신청 마감','cutoff','시')}${num('하루 최대 건수','dailyMax','건')}${num('무료 취소 (전날)','cancelHour','시')}${num('취소·불가 출장비','cancelFee','원')}</div>
+  <div class="card"><h3 class="card-t">수거 지역</h3>
+    <div class="tags">${S.areas.map((a,i)=>`<span class="tag">${a}<button onclick="S.areas.splice(${i},1);A.render()" aria-label="${a} 빼기">${ic('x',12)}</button></span>`).join('')}</div>
+    <div class="row mt"><input class="input" id="newArea" placeholder="동 이름"><button class="btn sm line" onclick="A.addArea()">추가</button></div></div>
+  <div class="card"><h3 class="card-t">접속·조회 기록</h3>${S.logs.length?S.logs.slice(0,8).map(l=>`<div class="log"><span>${esc(l.what)}</span><span>${l.at}</span></div>`).join(''):'<p class="sub">아직 기록이 없어요</p>'}<p class="tiny">개인정보를 본 기록은 1년 이상 보관해요.</p></div>
+  <button class="btn line mt" onclick="A.adminLogout()">로그아웃</button>`};};
+
+// ---------- 렌더 ----------
+function cur(){const st=S.nav[S.mode];return st[st.length-1];}
+function guard(){
+  const c=cur();
+  if(S.mode==='customer'&&!S.session&&!OPEN_SCREENS.includes(c.name))S.nav.customer=[{name:'onboard',params:{}}];
+  if(S.mode==='admin'&&!S.adminIn&&c.name!=='alogin')S.nav.admin=[{name:'alogin',params:{}}];
+}
+function tabbar(tabs,active){
+  return `<nav class="tabbar">${tabs.map(t=>{const n=t.k==='adue'?dueCount():0;
+    return `<button class="${t.k===active?'on':''}" onclick="A.tab('${t.k}')">${ic(t.i,22)}<span>${t.l}</span>${n?`<i class="dot">${n}</i>`:''}</button>`;}).join('')}</nav>`;}
+function panelHtml(){
+  const opt=(label,k,list)=>`<div class="pp-opt"><span>${label}</span><div class="pp-seg">${list.map(([v,l])=>`<button class="${S[k]===v?'on':''}" onclick="A.setOpt('${k}','${v}')">${l}</button>`).join('')}</div></div>`;
+  return `<div class="pp-bg" onclick="A.panel(false)"></div><div class="pp" role="dialog" aria-label="프로토타입 설정">
+  <div class="pp-head"><b>프로토타입 설정</b><button onclick="A.panel(false)" aria-label="닫기">✕</button></div>
+  <p class="pp-intro">실제 결제나 문자는 일어나지 않아요. <mark>노란 메모</mark>는 사장님께 확인할 내용이에요. 아래 방식을 바꿔 가며 어느 쪽이 맞는지 골라 주세요.</p>
+  ${opt('화면','mode',[['customer','손님 앱'],['admin','관리자']])}
+  ${opt('요금 기준','price',[['weight','무게'],['bag','봉투 수']])}
+  ${opt('결제 방식','pay',[['direct','수거 후 직접 결제'],['auto','카드 등록 자동결제']])}
+  ${opt('수거 시간','slot',[['date','날짜만 선택'],['time','시간대까지 선택']])}
+  ${opt('디자인 시안','theme',[['a','A 클린'],['b','B 야간'],['c','C 동네']])}
+  ${opt('확인 메모','asks',[['on','보이기'],['off','숨기기']])}
+  <button class="btn line" onclick="A.restart()">처음부터 다시</button></div>`;}
+function sheetHtml(){const s=S.sheet;return `<div class="sheet-bg" onclick="A.closeSheet()"></div><div class="sheet"><h3>${s.title}</h3>${s.body}<div class="split mt">${s.actions}</div></div>`;}
+
+function render(top){
+  guard();
+  const dev=document.getElementById('device');dev.dataset.theme=S.theme;
+  const c=cur(),def=SC[c.name](c.params||{});
+  const prevC=document.getElementById('content'),prev=prevC?prevC.scrollTop:0;
+  const header=def.bare?'':`<header class="top">${def.back?`<button class="icon" onclick="A.back()" aria-label="뒤로">${ic('back')}</button>`:''}${def.header||`<h1>${def.title||''}</h1>`}<div class="right">${def.right||''}</div></header>`;
+  document.getElementById('screen').innerHTML=`
+    <div class="proto-bar"><span>프로토타입 · ${S.mode==='customer'?'손님 앱':'관리자 화면'}</span><button onclick="A.panel(true)">⚙ 설정</button></div>
+    <div class="app">${header}<main class="content ${def.bare?'bare':''}" id="content">${def.body}</main>
+    ${def.bottom?`<div class="bottom">${def.bottom}</div>`:''}${def.tab?tabbar(S.mode==='customer'?CTABS:ATABS,def.tab):''}</div>
+    ${S.sheet?sheetHtml():''}`;
+  const nc=document.getElementById('content');if(nc&&!top)nc.scrollTop=prev;
+  document.getElementById('panel').innerHTML=S.panel?panelHtml():'';
+}
+
+// ---------- 동작 ----------
+let toastTimer;
+const A = {
+  render(){render(false);},
+  go(name,params){S.nav[S.mode].push({name,params:params||{}});render(true);},
+  back(){const st=S.nav[S.mode];if(st.length>1)st.pop();render(true);},
+  tab(name){S.nav[S.mode]=[{name,params:{}}];render(true);},
+  toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),2200);},
+  panel(on){S.panel=on;render(false);},
+  setOpt(k,v){S[k]=v;saveSettings();render(k==='mode');},
+  restart(){seed();Object.assign(S,{user:null,session:false,adminIn:false,tmp:{},form:null,logs:[],revealed:{},sheet:null,panel:false,mode:'customer',adate:0,afilter:'all'});
+    S.nav={customer:[{name:'onboard',params:{}}],admin:[{name:'alogin',params:{}}]};render(true);},
+  closeSheet(){S.sheet=null;render(false);},
+
+  // 가입
+  sendCode(){if(!S.tmp.phone)S.tmp.phone='010-1234-5678';S.tmp.sent=true;A.toast('인증번호를 보냈어요 (프로토타입)');render(false);},
+  verify(){
+    if(S.user){S.session=true;S.tmp={};A.tab('home');A.toast('다시 오셨네요');return;}
+    S.user={phone:S.tmp.phone||'010-1234-5678',addr:null,card:null,marketing:false};A.go('terms');},
+  term(k){S.tmp.terms[k]=!S.tmp.terms[k];render(false);},
+  termAll(){const a=S.tmp.terms,v=!(a.age&&a.tos&&a.pi&&a.mkt);Object.keys(a).forEach(k=>a[k]=v);render(false);},
+  termsDone(){S.user.marketing=S.tmp.terms.mkt;A.openAddr(true);},
+  openAddr(first){Object.assign(S.tmp,{q:'',searched:false,sel:null,detail:''});A.go('address',{first});},
+  searchAddr(){S.tmp.searched=true;S.tmp.sel=null;render(false);},
+  pickAddr(i){S.tmp.sel=i;render(false);},
+  saveAddr(first){const a=ADDR[S.tmp.sel];S.user.addr={...a,detail:(S.tmp.detail||'').trim()||'101동 1203호'};
+    if(first){if(S.pay==='auto'){S.tmp.autoAgree=false;A.go('card',{first:true});}else A.finishSignup();}
+    else{A.back();A.toast('주소를 바꿨어요');}},
+  saveCard(first){S.user.card='신한카드 ****1234';S.tmp.autoAgree=false;if(first)A.finishSignup();else{A.back();A.toast('카드를 등록했어요');}},
+  finishSignup(){S.session=true;seedMine();S.tmp={};A.tab('home');A.toast('가입이 완료됐어요');},
+  logout(){S.session=false;S.tmp={};S.form=null;A.tab('onboard');},
+  withdraw(){S.requests=S.requests.filter(r=>!r.mine);S.user=null;S.session=false;S.tmp={};S.form=null;A.tab('onboard');A.toast('탈퇴했어요');},
+
+  // 신청
+  setF(k,v){S.form[k]=v;render(false);},
+  bags(d){S.form.bags=Math.max(1,Math.min(20,S.form.bags+d));render(false);},
+  toConfirm(){const f=S.form;
+    if(!f.date)return A.toast('수거 날짜를 골라 주세요');
+    if(S.slot==='time'&&!f.slot)return A.toast('수거 시간대를 골라 주세요');
+    if(f.entryType==='pw'&&!f.entry.trim())return A.toast('공동현관 비밀번호를 적어 주세요');
+    f.agree=false;A.go('confirm');},
+  submit(){const f=S.form,u=S.user,id='A'+(++S.seq);
+    S.requests.push({id,mine:true,date:f.date,slot:S.slot==='time'?f.slot:null,dong:u.addr.dong,addr:u.addr.road+', '+u.addr.detail,bags:f.bags,
+      entryType:f.entryType,entry:f.entryType==='pw'?f.entry.trim():null,memo:f.memo.trim(),photo:f.photo,status:'REQUESTED',phone:u.phone});
+    S.form=null;S.nav.customer=[{name:'done',params:{id}}];render(true);},
+  openFromDone(id){S.nav.customer=[{name:'history',params:{}},{name:'detail',params:{id}}];render(true);},
+  openDue(){const r=myDue();if(!r)return;A.go(S.pay==='auto'?'detail':'pay',{id:r.id});},
+  askCancel(id){const r=byId(id);S.sheet={title:'신청을 취소할까요?',body:`<p>${dateLabel(r.date)} 수거 신청을 취소해요.</p><p>수거 전날 ${P.cancelHour}시가 지나면 출장비 ${won(P.cancelFee)}이 생길 수 있어요. (예시)</p>`,
+    actions:`<button class="btn line" onclick="A.closeSheet()">닫기</button><button class="btn danger" onclick="A.cancelReq('${id}')">취소하기</button>`};render(false);},
+  cancelReq(id){const r=byId(id);r.status='CANCELED';r.entry=null;S.sheet=null;render(false);A.toast('신청을 취소했어요');},
+  simComplete(id){const r=byId(id);r.kg=r.kg||3.6;r.actualBags=r.actualBags||r.bags;r.photos=2;r.entry=null;
+    r.status=S.pay==='auto'?'PAID':'DUE';render(true);A.toast(S.pay==='auto'?'수거 완료 · 등록 카드로 결제됐어요':'수거 완료 · 결제 요청 알림이 왔어요');},
+  doPay(id){const r=byId(id);r.status='PAID';S.tmp.payMethod=null;A.back();A.toast(`${won(amountOf(r))} 결제했어요`);},
+  retryAuto(id){byId(id).status='PAID';S.user.card='국민카드 ****5678';render(false);A.toast('카드를 바꾸고 다시 결제했어요');},
+  viewAsAdmin(id){const r=byId(id);S.mode='admin';S.adminIn=true;
+    const diff=Math.round((parseKey(r.date)-addDays(0))/86400000);S.adate=diff===1?1:0;
+    S.nav.admin=[{name:'alist',params:{}},{name:'adetail',params:{id}}];render(true);A.toast('관리자 화면으로 바꿨어요');},
+  viewAsCustomer(id){S.mode='customer';S.nav.customer=[{name:'history',params:{}},{name:'detail',params:{id}}];render(true);A.toast('손님 화면으로 바꿨어요');},
+
+  // 관리자
+  adminLogin(){S.adminIn=true;log('관리자 로그인');A.tab('alist');},
+  adminLogout(){S.adminIn=false;A.tab('alogin');},
+  reveal(id){S.revealed[id]=nowTime();log(`${id} 공동현관 비밀번호 조회`);render(false);},
+  kgInput(v){S.tmp.c.kg=v;document.getElementById('camt').textContent=won(cAmount(S.tmp.c));},
+  cbags(d){S.tmp.c.bags=Math.max(0,Math.min(30,S.tmp.c.bags+d));render(false);},
+  addPhoto(input){const f=input.files&&input.files[0];if(!f)return;const rd=new FileReader();
+    rd.onload=()=>{const img=new Image();img.onload=()=>{const s=Math.min(1,480/Math.max(img.width,img.height));const cv=document.createElement('canvas');
+      cv.width=Math.round(img.width*s);cv.height=Math.round(img.height*s);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      S.tmp.c.photos.push(cv.toDataURL('image/jpeg',.8));render(false);};img.src=rd.result;};rd.readAsDataURL(f);},
+  complete(id){const r=byId(id),c=S.tmp.c;
+    if(S.price==='weight'){const kg=parseFloat(c.kg);if(!(kg>0))return A.toast('무게를 입력해 주세요');r.kg=kg;}
+    r.actualBags=c.bags;r.photos=Math.max(c.photos.length,1);r.photoSrc=c.photos.slice();r.entry=null;
+    r.status=S.pay==='auto'?(c.fail?'DUE':'PAID'):'DUE';log(`${id} 완료 처리`);S.tmp.c=null;
+    S.nav.admin.pop();S.nav.admin.push({name:'aresult',params:{id}});render(true);},
+  doUnavail(id){const r=byId(id),u=S.tmp.u;r.status='UNAVAILABLE';r.reason=u.reason+(u.memo.trim()?` · ${u.memo.trim()}`:'');r.entry=null;
+    log(`${id} 수거 불가 처리`);S.tmp.u=null;S.nav.admin.pop();render(true);A.toast('손님에게 사유를 알렸어요');},
+  dueAction(id){if(S.pay==='auto'){byId(id).status='PAID';render(false);A.toast('다시 결제해서 성공했어요');}else A.toast('손님에게 결제 알림을 다시 보냈어요');},
+  addArea(){const el=document.getElementById('newArea'),v=el.value.trim();if(!v)return;S.areas.push(v);render(false);},
+};
+
+render(true);
+</script>
+</body>
+</html>
