@@ -433,7 +433,7 @@ const OPEN_SCREENS=['onboard','phone','terms','address','card','doc'];
 /* ===== 손님 앱 ===== */
 SC.onboard = () => ({bare:true, body:`
   <div class="onb">
-    <div class="proto-tip">프로토타입이에요. 위쪽 <b>⚙ 설정</b>에서 요금·결제 방식과 디자인을 바꿔 볼 수 있어요. <b style="background:#FFF4C2;padding:0 3px;border-radius:4px">노란 메모</b>는 사장님께 확인할 내용이에요.</div>
+    <div class="proto-tip">연습용 화면. 결제·문자는 실제로 발송되지 않음. 위쪽 <b>⚙ 설정</b>에서 요금·결제 방식, 디자인 변경 가능. <b style="background:#FFF4C2;padding:0 3px;border-radius:4px">노란 메모</b>는 확인 필요 사항.</div>
     <div class="logo">${ic('bag',44)}</div>
     <h2 class="onb-title">문 앞에 두면<br>저희가 가져갈게요</h2>
     <p class="sub">수거앱(가칭) · 비대면 쓰레기 수거</p>
@@ -442,7 +442,7 @@ SC.onboard = () => ({bare:true, body:`
       <div class="step"><i>2</i><div><b>문 앞에 배출</b><span>수거 시간 전에 내놓기만 하세요</span></div></div>
       <div class="step"><i>3</i><div><b>사진 확인 후 ${S.pay==='auto'?'자동 결제':'결제'}</b><span>수거 사진과 금액을 앱으로 보내드려요</span></div></div>
     </div>
-    ${ask('앱 이름과 로고, 쓰고 싶은 색이 있나요? 지금 이름과 디자인은 임시예요.')}
+    ${ask('앱 이름·로고·브랜드 색 미정. 정해둔 것 있으면 공유 필요. 현재 이름과 디자인은 임시임.')}
   </div>`,
   bottom:`<button class="btn" onclick="A.go('phone')">시작하기</button><p class="tiny center" style="margin-top:0">이미 가입했다면 휴대폰 인증으로 바로 로그인돼요</p>`});
 
@@ -451,8 +451,8 @@ SC.phone = () => {const t=S.tmp;return {title:'휴대폰 인증',back:true,body:
   <p class="sub">수거 안내와 결제 알림을 이 번호로 보내드려요.</p>
   <label class="label">휴대폰 번호</label>
   <div class="row"><input class="input" inputmode="numeric" placeholder="010-0000-0000" value="${esc(t.phone||'')}" oninput="S.tmp.phone=this.value"><button class="btn sm line" onclick="A.sendCode()">${t.sent?'재발송':'인증번호 받기'}</button></div>
-  ${t.sent?`<label class="label">인증번호</label><div class="field-wrap"><input class="input" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" oninput="S.tmp.code=this.value"><span class="timer">2:59</span></div><p class="tiny">프로토타입이라 아무 숫자나 넣거나 비워 둬도 돼요.</p>`:''}
-  ${ask('손님 가입은 휴대폰 문자 인증으로 할까요? 카카오 로그인을 넣으면 애플 로그인도 같이 넣어야 해서 일이 두 배가 돼요.')}`,
+  ${t.sent?`<label class="label">인증번호</label><div class="field-wrap"><input class="input" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" oninput="S.tmp.code=this.value"><span class="timer">2:59</span></div><p class="tiny">연습용: 아무 숫자나 입력하거나 비워 둬도 됨.</p>`:''}
+  ${ask('가입은 휴대폰 문자 인증으로 진행 예정. 카카오 로그인 추가 시 애플 로그인도 필수라 작업량 2배. 카카오 로그인 필요 여부 확인 필요.')}`,
   bottom:`<button class="btn" ${t.sent?'':'disabled'} onclick="A.verify()">확인</button>`};};
 
 SC.terms = () => {const a=S.tmp.terms||(S.tmp.terms={age:false,tos:false,pi:false,mkt:false});
@@ -477,15 +477,15 @@ SC.address = (p) => {const t=S.tmp, sel=t.sel!=null?ADDR[t.sel]:null;return {tit
   ${t.searched?`<div class="list">${ADDR.map((a,i)=>`<button class="h-item" style="${t.sel===i?'border-color:var(--primary)':''}" onclick="A.pickAddr(${i})"><b>${a.road}</b><span class="sub">지번 ${a.jibun}</span></button>`).join('')}</div>`:'<p class="tiny">예: 행복로 12 (아무거나 넣고 검색해 보세요)</p>'}
   ${sel?(sel.ok?`<div class="okmsg">${ic('check',16)} 수거하는 지역이에요</div><label class="label">상세 주소</label><input class="input" placeholder="동·호수 (예: 101동 1203호)" value="${esc(t.detail||'')}" oninput="S.tmp.detail=this.value">`
     :`<div class="errmsg">${ic('alert',16)} 아직 수거하지 않는 지역이에요</div><p class="tiny">지역이 넓어지면 알려드릴게요.</p>`):''}
-  ${ask('수거 가능한 지역을 구·동 단위로 알려주세요.')}`,
+  ${ask('수거 가능 지역(구·동 단위) 확인 필요.')}`,
   bottom:`<button class="btn" ${sel&&sel.ok?'':'disabled'} onclick="A.saveAddr(${!!p.first})">이 주소로 등록</button>`};};
 
 SC.card = (p) => ({title:'결제 카드 등록',back:true,body:`
   <h2 class="h2">수거가 끝나면<br>등록한 카드로 결제돼요</h2>
   <p class="sub">카드 번호는 저희가 저장하지 않아요. 결제대행사가 안전하게 보관해요.</p>
-  <div class="card" style="text-align:center;border-style:dashed;padding:28px 16px">${ic('card',32)}<p style="font-weight:700;margin-top:8px">카드 등록창</p><p class="tiny">실제 앱에서는 결제대행사(토스페이먼츠) 화면이 열려요.<br>프로토타입에서는 버튼만 누르면 등록돼요.</p></div>
+  <div class="card" style="text-align:center;border-style:dashed;padding:28px 16px">${ic('card',32)}<p style="font-weight:700;margin-top:8px">카드 등록창</p><p class="tiny">실제 앱에서는 결제대행사(토스페이먼츠) 화면이 열려요.<br>연습용: 버튼만 누르면 등록됨.</p></div>
   <button class="check-row" onclick="S.tmp.autoAgree=!S.tmp.autoAgree;A.render()">${chk(S.tmp.autoAgree)}<span>[필수] 수거가 끝나고 확정된 금액이 이 카드로 자동 결제되는 것에 동의해요</span></button>
-  ${ask('카드를 등록해 두고 자동으로 결제할까요, 수거 후 손님이 직접 결제할까요? ⚙ 설정에서 두 방식을 비교해 보세요.')}`,
+  ${ask('결제 방식 결정 필요: 카드 등록 후 자동결제 / 수거 후 손님 직접 결제. ⚙ 설정에서 두 방식 비교 가능.')}`,
   bottom:`<button class="btn" ${S.tmp.autoAgree?'':'disabled'} onclick="A.saveCard(${!!p.first})">카드 등록하기</button>`});
 
 SC.home = () => {const u=S.user,due=myDue();
@@ -512,11 +512,11 @@ SC.home = () => {const u=S.user,due=myDue();
   <div class="card"><div class="items">
     <div><b class="ok">가져가요</b><p>일반 생활쓰레기, 재활용품, 밀봉한 음식물</p></div>
     <div><b class="no">못 가져가요</b><p>대형·건축 폐기물, 위험물, 주사기·약품</p></div></div></div>
-  ${ask('가져갈 수 있는 것과 못 가져가는 것을 알려주세요. 위는 예시예요.')}
+  ${ask('수거 가능·불가 품목 확인 필요. 위 목록은 예시임.')}
   <button class="card link-card" onclick="A.toast('전화 또는 카카오톡 채널로 연결돼요')">${ic('phone',18)}<span>고객센터 · 문의하기</span>${ic('chev',16)}</button>`};};
 
 SC.apply = () => {const u=S.user,f=S.form||(S.form=newForm()),due=myDue();
-  if(due)return {tab:'apply',title:'수거 신청',body:`<div class="empty">${ic('alert',40)}<b>결제하지 않은 수거가 있어요</b><p>결제를 마치면 새로 신청할 수 있어요.</p><button class="btn sm" onclick="A.openDue()">${won(amountOf(due))} 결제하러 가기</button></div>${ask('돈을 안 내는 손님이 지금도 있나요? 결제 전에는 새 신청을 막는 방식이면 될까요?')}`};
+  if(due)return {tab:'apply',title:'수거 신청',body:`<div class="empty">${ic('alert',40)}<b>결제하지 않은 수거가 있어요</b><p>결제를 마치면 새로 신청할 수 있어요.</p><button class="btn sm" onclick="A.openDue()">${won(amountOf(due))} 결제하러 가기</button></div>${ask('현재 미납 손님 있는지 확인 필요. 미결제 건이 있으면 신규 신청 제한 예정.')}`};
   if(S.pay==='auto'&&!u.card)return {tab:'apply',title:'수거 신청',body:`<div class="empty">${ic('card',40)}<b>결제 카드를 먼저 등록해 주세요</b><p>수거가 끝나면 등록한 카드로 자동 결제돼요.</p><button class="btn sm" onclick="A.go('card',{})">카드 등록하기</button></div>`};
   return {tab:'apply',title:'수거 신청',body:`
   <section class="sec-block" style="padding-top:6px"><h3 class="q">어디서 가져갈까요?</h3>
@@ -524,19 +524,19 @@ SC.apply = () => {const u=S.user,f=S.form||(S.form=newForm()),due=myDue();
   <section class="sec-block"><h3 class="q">언제 가져갈까요?</h3>
     <p class="hint">오늘 ${P.cutoff}시 전에 신청하면 오늘 밤에 가져가요. 6일 뒤까지 예약할 수 있어요.</p>
     <div class="chips-x">${dateChips().map(d=>`<button class="dchip ${f.date===d.key?'on':''}" ${d.off?'disabled':''} onclick="A.setF('date','${d.key}')"><b>${d.top}</b><span>${d.off?d.offText:d.sub}</span></button>`).join('')}</div>
-    ${ask(`수거 요일과 시간, 당일 신청 마감 시각(지금은 예시로 ${P.cutoff}시), 하루 최대 몇 건까지 가능한지 알려주세요. '마감'은 그날 건수가 다 찬 경우예요.`)}
+    ${ask(`수거 요일·시간, 당일 신청 마감 시각(현재 예시 ${P.cutoff}시), 하루 최대 처리 건수 확인 필요. '마감'은 해당 날짜 건수가 찬 경우임.`)}
     ${S.slot==='time'?`<h3 class="q" style="margin-top:20px">몇 시쯤 가져갈까요?</h3><div class="chips">${SLOTS.map(s=>`<button class="chip ${f.slot===s?'on':''}" onclick="A.setF('slot','${s}')">${s}</button>`).join('')}</div>`
       :`<p class="hint" style="margin-top:14px">정확한 수거 시간은 전날 알림으로 알려드려요.</p>`}
-    ${ask('손님이 시간대까지 고르게 할까요, 날짜만 고르고 시간은 사장님이 정해서 알려줄까요? ⚙ 설정에서 비교해 보세요.')}</section>
+    ${ask('수거 시간 선택 방식 결정 필요: 손님이 시간대까지 선택 / 날짜만 선택하고 시간은 업체가 안내. ⚙ 설정에서 비교 가능.')}</section>
   <section class="sec-block">${S.price==='bag'
     ?`<h3 class="q">봉투가 몇 개인가요?</h3><div class="stepper-row"><div><b>봉투 수</b><span>20L 기준 · 1개 ${won(P.perBag)}</span></div><div class="stepper"><button onclick="A.bags(-1)" aria-label="빼기">−</button><b>${f.bags}</b><button onclick="A.bags(1)" aria-label="더하기">+</button></div></div><p class="hint">현장에서 봉투 수가 다르면 사진과 함께 알려드리고 실제 수량으로 계산해요.</p>`
     :`<h3 class="q">요금은 무게로 정해져요</h3><div class="price-table"><div><span>기본요금</span><b>${won(P.base)}</b></div><div><span>1kg당</span><b>${won(P.perKg)}</b></div><div><span>최소 적용</span><b>${P.minKg}kg</b></div></div><p class="hint">수거 후 저울로 잰 무게와 사진을 보여드리고 금액을 정해요.</p>`}
-    ${ask('요금은 무게로 받나요, 봉투 수로 받나요? 실제 요금표를 보내주세요. 지금 숫자는 예시예요.')}</section>
+    ${ask('요금 기준 확인 필요: 무게 / 봉투 수. 요금표 사진 필요. 현재 숫자는 예시임.')}</section>
   <section class="sec-block"><h3 class="q">공동현관은 어떻게 들어가나요?</h3>
     <div class="seg">${[['pw','비밀번호'],['free','자유 출입'],['call','경비실 호출']].map(([k,l])=>`<button class="${f.entryType===k?'on':''}" onclick="A.setF('entryType','${k}')">${l}</button>`).join('')}</div>
     ${f.entryType==='pw'?`<input class="input mt" placeholder="예: #1234*" value="${esc(f.entry)}" oninput="S.form.entry=this.value">`:''}
     <p class="hint lock">${ic('lock',14)} 출입 정보는 수거가 끝나면 바로 지워요.</p>
-    ${ask('공동현관 비밀번호는 지금 손님에게 어떻게 받고 계세요?')}</section>
+    ${ask('공동현관 비밀번호를 현재 손님에게 어떻게 받는지 확인 필요.')}</section>
   <section class="sec-block"><h3 class="q">문 앞 사진<span class="opt">선택</span></h3>
     <div class="photos">${f.photo?`<div class="ph filled">${ic('bag',26)}<span>내 사진</span></div>`:''}<button class="ph add" onclick="A.setF('photo',!S.form.photo)">${ic('camera',22)}<span>${f.photo?'지우기':'사진 추가'}</span></button></div></section>
   <section class="sec-block"><h3 class="q">요청사항<span class="opt">선택</span></h3>
@@ -553,10 +553,10 @@ SC.confirm = () => {const f=S.form,u=S.user;return {title:'신청 확인',back:t
   </div>
   <h3 class="sec">결제 안내</h3>
   <div class="card notice">${payNotice()}</div>
-  ${ask('금액이 달라지면(봉투가 더 많거나 무게가 많을 때) 손님 확인 후 결제할까요, 미리 정한 규칙대로 바로 결제할까요?')}
+  ${ask('금액 변동 시(봉투 추가, 무게 초과) 처리 방식 결정 필요: 손님 확인 후 결제 / 사전 규칙대로 바로 결제.')}
   <h3 class="sec">취소 안내</h3>
   <div class="card notice"><p>수거 전날 ${P.cancelHour}시까지는 무료로 취소할 수 있어요.</p><p>그 뒤에 취소하거나, 가 보니 쓰레기가 없으면 출장비 ${won(P.cancelFee)}이 생겨요.</p><p class="tiny">숫자는 예시예요.</p></div>
-  ${ask('손님이 취소하거나, 가 보니 쓰레기가 없을 때 지금은 어떻게 하세요?')}
+  ${ask('손님 취소, 현장에 쓰레기 없음 등의 경우 현재 처리 방식 확인 필요.')}
   <button class="check-row" onclick="S.form.agree=!S.form.agree;A.render()">${chk(f.agree)}<span>[필수] 위 결제·취소 안내를 확인했어요</span></button>`,
   bottom:`<div class="sum-row"><span>예상 금액</span><b>${estText(f)}</b></div><button class="btn" ${f.agree?'':'disabled'} onclick="A.submit()">신청하기</button>`};};
 
@@ -593,7 +593,7 @@ SC.detail = (p) => {const r=byId(p.id);if(!r)return SC.history();
   ${isDone?`<div class="card"><h3 class="card-t">수거 결과</h3>${resultRows(r)}<div class="photos">${photoTiles(r)}</div></div>
     <div class="card"><h3 class="card-t">${r.status==='PAID'?'결제 내역':'결제할 금액'}</h3>${breakdown(r)}${r.status==='PAID'?`<p class="tiny">${auto?esc(S.user.card||'등록 카드')+' 자동 결제':'카드 결제'} 완료</p>`:''}</div>`:''}
   <div class="card rows">${row('주소',esc(r.addr))}${row('출입 방법',r.status==='REQUESTED'?entryText(r.entryType,r.entry,true):'<span class="sub">수거가 끝나 지웠어요</span>')}${S.price==='bag'?row('신청 봉투',r.bags+'개'):''}${row('요청사항',r.memo?esc(r.memo):'없음')}</div>
-  ${r.status==='REQUESTED'?`<div class="proto-box"><b>프로토타입 전용</b><br>수거가 끝난 뒤 화면을 미리 볼 수 있어요.<div class="split mt"><button class="btn sm line" onclick="A.viewAsAdmin('${r.id}')">관리자로 처리해 보기</button><button class="btn sm line" onclick="A.simComplete('${r.id}')">바로 완료로</button></div></div>`:''}`,
+  ${r.status==='REQUESTED'?`<div class="proto-box"><b>미리 보기용</b><br>수거 완료 이후 화면 확인용.<div class="split mt"><button class="btn sm line" onclick="A.viewAsAdmin('${r.id}')">관리자로 처리해 보기</button><button class="btn sm line" onclick="A.simComplete('${r.id}')">바로 완료로</button></div></div>`:''}`,
   bottom};};
 
 SC.pay = (p) => {const r=byId(p.id),m=S.tmp.payMethod||'card';return {title:'결제하기',back:true,body:`
@@ -601,8 +601,8 @@ SC.pay = (p) => {const r=byId(p.id),m=S.tmp.payMethod||'card';return {title:'결
   <div class="card"><h3 class="card-t">결제 금액</h3>${breakdown(r)}</div>
   <h3 class="sec">결제 수단</h3>
   <div class="radio-list">${[['card','신용·체크카드'],['easy','간편결제 (토스페이·카카오페이 등)'],['bank','계좌이체']].map(([k,l])=>`<button class="radio ${m===k?'on':''}" onclick="S.tmp.payMethod='${k}';A.render()"><span class="rd"></span>${l}</button>`).join('')}</div>
-  ${m==='bank'?'<p class="hint">계좌이체는 사장님이 입금을 직접 확인해야 해요.</p>':''}
-  ${ask('계좌이체도 받아야 하나요? 현금영수증은 지금 어떻게 발급하세요?')}
+  ${m==='bank'?'<p class="hint">입금이 확인되면 결제 완료로 바뀌어요.</p>':''}
+  ${ask('계좌이체 지원 여부 확인 필요(지원 시 입금 확인은 수동). 현금영수증 발급 방식 확인 필요.')}
   <p class="tiny">무게나 사진이 이상하면 결제 전에 고객센터로 알려주세요.</p>`,
   bottom:`<button class="btn" onclick="A.doPay('${r.id}')">${won(amountOf(r))} 결제하기</button>`};};
 
@@ -640,7 +640,7 @@ SC.doc = (p) => ({title:p.t,back:true,body:`
 
 SC.biz = () => ({title:'사업자 정보',back:true,body:`
   <div class="card rows" style="margin-top:6px">${row('상호','(요청자 상호)')}${row('대표자','(대표자)')}${row('사업장 주소','(사업장 주소)')}${row('사업자등록번호','000-00-00000')}${row('통신판매업 신고','제0000-OO-0000호')}${row('고객센터','000-0000-0000')}${row('호스팅','(호스팅 업체)')}</div>
-  ${ask('사업자등록증의 상호, 대표자, 주소, 사업자번호와 통신판매업 신고번호를 알려주세요. 앱에 꼭 표시해야 해요. 통신판매업 신고가 아직 없다면 알려주세요.')}`});
+  ${ask('상호·대표자·주소·사업자번호·통신판매업 신고번호는 앱 표시 의무 사항. 사업자등록증 사진과 통신판매업 신고번호 필요(미신고면 미신고로 회신).')}`});
 
 SC.withdraw = () => {const due=myDue();return {title:'회원 탈퇴',back:true,body:due
   ?`<div class="empty">${ic('alert',40)}<b>결제할 수거가 남아 있어요</b><p>결제를 마친 뒤 탈퇴할 수 있어요.</p></div>`
@@ -658,8 +658,8 @@ SC.alogin = () => ({bare:true,body:`
     <label class="label">비밀번호</label><input class="input" type="password" placeholder="비밀번호" autocomplete="off">
     <label class="label">인증 앱 6자리 (OTP)</label><input class="input" inputmode="numeric" maxlength="6" placeholder="000000" autocomplete="off">
   </div>
-  <p class="tiny" style="text-align:left;width:100%">프로토타입이라 비워 두고 눌러도 돼요. 누가 언제 접속했는지 기록이 남아요.</p>
-  ${ask('수거하는 분이 몇 명인가요? 한 분씩 계정을 드리면 누가 처리했는지 기록이 남아서 좋아요.')}</div>`,
+  <p class="tiny" style="text-align:left;width:100%">연습용: 비워 두고 눌러도 됨. 실제로는 접속 기록이 남음.</p>
+  ${ask('수거 인원 수 확인 필요. 인원별 계정 발급 시 처리자 기록이 남음.')}</div>`,
   bottom:`<button class="btn" onclick="A.adminLogin()">로그인</button>`});
 
 SC.alist = () => {const d=S.adate,key=dkey(addDays(d)),f=S.afilter;
@@ -699,13 +699,13 @@ SC.acomplete = (p) => {const r=byId(p.id);
   return {title:'완료 처리',back:true,body:`
   <p class="sub" style="margin-top:4px">${r.id} · ${esc(r.addr)}</p>
   ${S.price==='weight'
-    ?`<label class="label">저울로 잰 무게</label><div class="field-wrap"><input class="input big" inputmode="decimal" placeholder="0.0" value="${esc(c.kg)}" oninput="A.kgInput(this.value)"><span class="unit">kg</span></div><p class="hint">${P.minKg}kg보다 가벼우면 ${P.minKg}kg로 계산해요.</p>${ask('저울을 쓰고 계신가요? 무게로 돈을 받으려면 검정받은 저울을 써야 할 수 있어요.')}`
+    ?`<label class="label">저울로 잰 무게</label><div class="field-wrap"><input class="input big" inputmode="decimal" placeholder="0.0" value="${esc(c.kg)}" oninput="A.kgInput(this.value)"><span class="unit">kg</span></div><p class="hint">${P.minKg}kg보다 가벼우면 ${P.minKg}kg로 계산해요.</p>${ask('저울 사용 여부 확인 필요. 무게 기준 요금이면 검정받은 저울을 써야 할 수 있음.')}`
     :`<label class="label">실제 봉투 수</label><div class="stepper-row"><div><b>봉투 수</b><span>신청 ${r.bags}개</span></div><div class="stepper"><button onclick="A.cbags(-1)" aria-label="빼기">−</button><b>${c.bags}</b><button onclick="A.cbags(1)" aria-label="더하기">+</button></div></div>${c.bags!==r.bags?`<p class="warnmsg">${ic('alert',16)} 신청보다 ${Math.abs(c.bags-r.bags)}개 ${c.bags>r.bags?'많아요':'적어요'}. 손님에게 사진과 함께 알려요.</p>`:''}`}
   <label class="label">수거 사진</label>
   <div class="photos">${c.photos.map(s=>`<div class="ph filled"><img src="${s}" alt="수거 사진"></div>`).join('')}<label class="ph add">${ic('camera',22)}<span>촬영</span><input type="file" accept="image/*" capture="environment" hidden onchange="A.addPhoto(this)"></label></div>
   <p class="hint">${S.price==='weight'?'저울 눈금과 봉투가 함께 보이게 찍어 주세요.':'봉투가 모두 보이게 찍어 주세요.'} 폰에서 열면 실제 카메라가 켜져요. 사진은 일정 기간 뒤 자동으로 지워져요.</p>
   ${S.pay==='auto'?`<button class="check-row" onclick="S.tmp.c.fail=!S.tmp.c.fail;A.render()">${chk(c.fail)}<span class="sub">(프로토타입) 결제 실패 상황으로 보기</span></button>`:''}
-  ${ask('수거가 끝나면 이 화면에서 무게(봉투 수)와 사진을 넣어 완료 처리하는 방식이면 괜찮을까요?')}`,
+  ${ask('수거 후 이 화면에서 무게(봉투 수)·사진 입력 후 완료 처리하는 방식. 이 방식으로 진행 가능한지 확인 필요.')}`,
   bottom:`<div class="sum-row"><span>확정 금액</span><b id="camt">${won(cAmount(c))}</b></div><button class="btn" onclick="A.complete('${r.id}')">${S.pay==='auto'?'완료하고 결제하기':'완료하고 손님에게 결제 요청'}</button>`};};
 
 SC.aresult = (p) => {const r=byId(p.id),ok=r.status==='PAID';
@@ -722,7 +722,7 @@ SC.aunavail = (p) => {const r=byId(p.id);if(!S.tmp.u||S.tmp.u.id!==r.id)S.tmp.u=
   <h3 class="sec">사유</h3>
   <div class="radio-list">${RS.map(x=>`<button class="radio ${u.reason===x?'on':''}" onclick="S.tmp.u.reason='${x}';A.render()"><span class="rd"></span>${x}</button>`).join('')}</div>
   <label class="label">메모 (손님에게 보여요)</label><textarea class="input" rows="3" placeholder="예: 공동현관 비밀번호가 맞지 않았어요" oninput="S.tmp.u.memo=this.value">${esc(u.memo)}</textarea>
-  ${ask('가 보니 쓰레기가 없거나 못 가져가는 경우 출장비를 받나요? 얼마인가요?')}`,
+  ${ask('쓰레기 없음·수거 불가 시 출장비 부과 여부와 금액 확인 필요.')}`,
   bottom:`<button class="btn" ${u.reason?'':'disabled'} onclick="A.doUnavail('${r.id}')">수거 불가로 처리</button>`};};
 
 SC.adue = () => {const list=S.requests.filter(r=>r.status==='DUE');const auto=S.pay==='auto';
@@ -734,7 +734,7 @@ SC.adue = () => {const list=S.requests.filter(r=>r.status==='DUE');const auto=S.
 SC.asettings = () => {
   const num=(label,k,unit)=>`<div class="set-row"><span>${label}</span><div class="field-wrap"><input class="input" type="number" inputmode="numeric" value="${P[k]}" oninput="P['${k}']=+this.value||0" style="padding-right:${unit?'40px':'14px'}">${unit?`<span class="unit" style="right:12px;font-size:13px">${unit}</span>`:''}</div></div>`;
   return {tab:'asettings',title:'설정',body:`
-  <p class="hint" style="margin-top:4px">요금과 규칙은 사장님이 여기서 직접 바꿀 수 있게 할 예정이에요. 바꾸면 손님 앱에 바로 반영돼요.</p>
+  <p class="hint" style="margin-top:4px">요금·규칙은 여기서 직접 변경 가능하게 할 예정. 변경 시 손님 앱에 바로 반영됨.</p>
   <div class="card"><h3 class="card-t">요금 (${S.price==='weight'?'무게':'봉투'} 기준)</h3>
     ${S.price==='weight'?num('기본요금','base','원')+num('1kg당','perKg','원')+num('최소 적용 무게','minKg','kg'):num('봉투 1개 (20L)','perBag','원')}</div>
   <div class="card"><h3 class="card-t">신청 규칙</h3>
@@ -759,7 +759,7 @@ function panelHtml(){
   const opt=(label,k,list)=>`<div class="pp-opt"><span>${label}</span><div class="pp-seg">${list.map(([v,l])=>`<button class="${S[k]===v?'on':''}" onclick="A.setOpt('${k}','${v}')">${l}</button>`).join('')}</div></div>`;
   return `<div class="pp-bg" onclick="A.panel(false)"></div><div class="pp" role="dialog" aria-label="프로토타입 설정">
   <div class="pp-head"><b>프로토타입 설정</b><button onclick="A.panel(false)" aria-label="닫기">✕</button></div>
-  <p class="pp-intro">실제 결제나 문자는 일어나지 않아요. <mark>노란 메모</mark>는 사장님께 확인할 내용이에요. 아래 방식을 바꿔 가며 어느 쪽이 맞는지 골라 주세요.</p>
+  <p class="pp-intro">결제·문자는 실제로 발송되지 않음. <mark>노란 메모</mark>는 확인 필요 사항. 아래 항목을 바꿔 보며 맞는 쪽 선택.</p>
   ${opt('화면','mode',[['customer','손님 앱'],['admin','관리자']])}
   ${opt('요금 기준','price',[['weight','무게'],['bag','봉투 수']])}
   ${opt('결제 방식','pay',[['direct','수거 후 직접 결제'],['auto','카드 등록 자동결제']])}
