@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>수거앱 프로토타입</title>
+<title>가치수거 프로토타입</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -58,6 +58,7 @@ svg{flex:none}
 .btn.line{background:var(--surface);color:var(--text);border:1px solid var(--line)}
 .btn.ghost{background:transparent;color:var(--sub);height:40px;font-weight:600;font-size:14px}
 .btn.danger{background:var(--danger);color:#fff}
+.btn.kakao{background:#FEE500;color:#191919}
 .row{display:flex;align-items:center;gap:8px}
 .row .input{flex:1;min-width:0}
 .split{display:flex;gap:8px}.split>.btn{flex:1;width:auto}
@@ -324,7 +325,7 @@ textarea.input{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 
 <script>
 /* =========================================================
-   수거앱 프로토타입
+   가치수거 프로토타입
    - 가짜 데이터만 사용. 실제 결제, 문자, 서버 호출 없음
    - 노란 "확인 필요" 메모 = 요청자에게 확인할 내용
    ========================================================= */
@@ -350,7 +351,7 @@ const S = {
   tmp:{}, form:null, requests:[], logs:[], revealed:{}, areas:['행복동','새싹동','초록동'],
   sheet:null, panel:false, adate:0, ddate:0, afilter:'all', seq:1040, pcSel:null,
 };
-const SAVE_KEYS = ['price','pay','slot','theme','asks','view'];
+const SAVE_KEYS = ['slot','theme','asks','view'];   // 요금(무게)·결제(직접)는 확정이라 전환 없음
 try{const saved=JSON.parse(localStorage.getItem('sugu-proto')||'{}');SAVE_KEYS.forEach(k=>{if(saved[k])S[k]=saved[k];});}catch(e){}
 function saveSettings(){try{const o={};SAVE_KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem('sugu-proto',JSON.stringify(o));}catch(e){}}
 
@@ -477,14 +478,15 @@ const ATABS=[{k:'alist',l:'수거 목록',i:'truck'},{k:'adue',l:'미결제',i:'
 const DTABS=[{k:'dlist',l:'배정 목록',i:'truck'},{k:'dhist',l:'처리 내역',i:'list'},{k:'dme',l:'내 정보',i:'user'}];
 const TABS = () => S.mode==='customer'?CTABS:S.mode==='admin'?ATABS:DTABS;
 const OPEN_SCREENS=['onboard','phone','terms','address','card','doc'];
+const KAKAO_ICON='<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path fill="#191919" d="M12 3C6.5 3 2 6.6 2 11c0 2.8 1.9 5.3 4.7 6.7l-1 3.6c-.1.3.3.6.6.4l4.3-2.8c.5.1.9.1 1.4.1 5.5 0 10-3.6 10-8S17.5 3 12 3z"/></svg>';
 
 /* ===== 손님 앱 ===== */
 SC.onboard = () => ({bare:true, body:`
   <div class="onb">
-    <div class="proto-tip">연습용 화면. 결제·문자는 실제로 발송되지 않음. 위쪽 <b>⚙ 설정</b>에서 요금·결제 방식, 디자인 변경 가능. <b style="background:#FFF4C2;padding:0 3px;border-radius:4px">노란 메모</b>는 확인 필요 사항.</div>
+    <div class="proto-tip">연습용 화면. 결제·문자는 실제로 발송되지 않음. 위쪽 <b>⚙ 설정</b>에서 손님 앱·관리자 웹·기사 웹 전환, 디자인 변경 가능. <b style="background:#FFF4C2;padding:0 3px;border-radius:4px">노란 메모</b>는 확인 필요 사항.</div>
     <div class="logo">${ic('bag',44)}</div>
     <h2 class="onb-title">문 앞에 두면<br>저희가 가져갈게요</h2>
-    <p class="sub">수거앱(가칭) · 비대면 쓰레기 수거</p>
+    <p class="sub">가치수거 · 비대면 쓰레기 수거</p>
     <div class="steps">
       <div class="step"><i>1</i><div><b>앱으로 신청</b><span>날짜를 고르고 출입 방법을 남겨요</span></div></div>
       <div class="step"><i>2</i><div><b>문 앞에 배출</b><span>수거 시간 전에 내놓기만 하세요</span></div></div>
@@ -492,16 +494,16 @@ SC.onboard = () => ({bare:true, body:`
     </div>
     ${ask('앱 이름·로고·브랜드 색 미정. 정해둔 것 있으면 공유 필요. 현재 이름과 디자인은 임시임.')}
   </div>`,
-  bottom:`<button class="btn" onclick="A.go('phone')">시작하기</button><p class="tiny center" style="margin-top:0">이미 가입했다면 휴대폰 인증으로 바로 로그인돼요</p>`});
+  bottom:`<button class="btn kakao" onclick="A.kakaoLogin()">${KAKAO_ICON} 카카오로 시작하기</button><p class="tiny center" style="margin-top:0">이미 가입했다면 카카오로 바로 로그인돼요</p>`});
 
-SC.phone = () => {const t=S.tmp;return {title:'휴대폰 인증',back:true,body:`
-  <h2 class="h2">휴대폰 번호로 시작해요</h2>
+SC.phone = () => {const t=S.tmp;if(t.phone==null)t.phone='010-1234-5678';return {title:'휴대폰 번호',back:true,body:`
+  <h2 class="h2">연락받을 번호를<br>확인해 주세요</h2>
   <p class="sub">수거 안내와 결제 알림을 이 번호로 보내드려요.</p>
   <label class="label">휴대폰 번호</label>
-  <div class="row"><input class="input" inputmode="numeric" placeholder="010-0000-0000" value="${esc(t.phone||'')}" oninput="S.tmp.phone=this.value"><button class="btn sm line" onclick="A.sendCode()">${t.sent?'재발송':'인증번호 받기'}</button></div>
-  ${t.sent?`<label class="label">인증번호</label><div class="field-wrap"><input class="input" inputmode="numeric" maxlength="6" placeholder="6자리 숫자" oninput="S.tmp.code=this.value"><span class="timer">2:59</span></div><p class="tiny">연습용: 아무 숫자나 입력하거나 비워 둬도 됨.</p>`:''}
-  ${ask('가입은 휴대폰 문자 인증으로 진행 예정. 카카오 로그인 추가 시 애플 로그인도 필수라 작업량 2배. 카카오 로그인 필요 여부 확인 필요.')}`,
-  bottom:`<button class="btn" ${t.sent?'':'disabled'} onclick="A.verify()">확인</button>`};};
+  <input class="input" inputmode="numeric" placeholder="010-0000-0000" value="${esc(t.phone)}" oninput="S.tmp.phone=this.value">
+  <p class="tiny">카카오 계정에 등록된 번호를 불러왔어요. 다르면 바꿔 주세요.</p>
+  ${ask('카카오에서 번호를 받으려면 카카오 비즈 앱 전환(사업자 인증) 필요. 안 되면 직접 입력 + 문자 인증.')}`,
+  bottom:`<button class="btn" onclick="A.savePhone()">이 번호로 계속</button>`};};
 
 SC.terms = () => {const a=S.tmp.terms||(S.tmp.terms={age:false,tos:false,pi:false,mkt:false});
   const all=a.age&&a.tos&&a.pi&&a.mkt, req=a.age&&a.tos&&a.pi;
@@ -579,7 +581,7 @@ SC.apply = () => {const u=S.user,f=S.form||(S.form=newForm()),due=myDue();
   <section class="sec-block">${S.price==='bag'
     ?`<h3 class="q">봉투가 몇 개인가요?</h3><div class="stepper-row"><div><b>봉투 수</b><span>20L 기준 · 1개 ${won(P.perBag)}</span></div><div class="stepper"><button onclick="A.bags(-1)" aria-label="빼기">−</button><b>${f.bags}</b><button onclick="A.bags(1)" aria-label="더하기">+</button></div></div><p class="hint">현장에서 봉투 수가 다르면 사진과 함께 알려드리고 실제 수량으로 계산해요.</p>`
     :`<h3 class="q">요금은 무게로 정해져요</h3><div class="price-table"><div><span>기본요금</span><b>${won(P.base)}</b></div><div><span>1kg당</span><b>${won(P.perKg)}</b></div><div><span>최소 적용</span><b>${P.minKg}kg</b></div></div><p class="hint">수거 후 저울로 잰 무게와 사진을 보여드리고 금액을 정해요.</p>`}
-    ${ask('요금 기준 확인 필요: 무게 / 봉투 수. 요금표 사진 필요. 현재 숫자는 예시임.')}</section>
+    ${ask('요금표 숫자 필요: 기본요금, kg당 금액, 최소 무게. 현재 숫자는 예시임.')}</section>
   <section class="sec-block"><h3 class="q">공동현관은 어떻게 들어가나요?</h3>
     <div class="seg">${[['pw','비밀번호'],['free','자유 출입'],['call','경비실 호출']].map(([k,l])=>`<button class="${f.entryType===k?'on':''}" onclick="A.setF('entryType','${k}')">${l}</button>`).join('')}</div>
     ${f.entryType==='pw'?`<input class="input mt" placeholder="예: #1234*" value="${esc(f.entry)}" oninput="S.form.entry=this.value">`:''}
@@ -601,7 +603,6 @@ SC.confirm = () => {const f=S.form,u=S.user;return {title:'신청 확인',back:t
   </div>
   <h3 class="sec">결제 안내</h3>
   <div class="card notice">${payNotice()}</div>
-  ${ask('금액 변동 시(봉투 추가, 무게 초과) 처리 방식 결정 필요: 손님 확인 후 결제 / 사전 규칙대로 바로 결제.')}
   <h3 class="sec">취소 안내</h3>
   <div class="card notice"><p>수거 전날 ${P.cancelHour}시까지는 무료로 취소할 수 있어요.</p><p>그 뒤에 취소하거나, 가 보니 쓰레기가 없으면 출장비 ${won(P.cancelFee)}이 생겨요.</p><p class="tiny">숫자는 예시예요.</p></div>
   ${ask('손님 취소, 현장에 쓰레기 없음 등의 경우 현재 처리 방식 확인 필요.')}
@@ -657,7 +658,7 @@ SC.pay = (p) => {const r=byId(p.id),m=S.tmp.payMethod||'card';return {title:'결
 SC.my = () => {const u=S.user;
   const mi=(l,fn,v,cls)=>`<button class="${cls||''}" onclick="${fn}"><span>${l}</span>${v?`<em>${v}</em>`:''}${ic('chev',16)}</button>`;
   return {tab:'my',title:'마이페이지',body:`
-  <div class="card profile" style="margin-top:6px">${ic('user',30)}<div><b>${maskPhone(u.phone)}</b><span>휴대폰 인증 회원</span></div></div>
+  <div class="card profile" style="margin-top:6px">${ic('user',30)}<div><b>${maskPhone(u.phone)}</b><span>카카오 계정으로 로그인</span></div></div>
   <div class="menu">${mi('주소 관리',"A.go('addrManage')",esc(shortAddr(u.addr)))}${S.pay==='auto'?mi('결제 카드',"A.go('card',{})",esc(u.card||'미등록')):''}${mi('알림 설정',"A.go('notify')")}</div>
   <div class="menu">${mi('고객센터 전화',"A.toast('전화 앱으로 연결돼요')")}${mi('카카오톡 채널 문의',"A.toast('카카오톡 채널로 연결돼요')")}</div>
   <div class="menu">${mi('이용약관',"A.go('doc',{t:'이용약관'})")}${mi('개인정보처리방침',"A.go('doc',{t:'개인정보처리방침'})")}${mi('취소·환불 규정',"A.go('doc',{t:'취소·환불 규정'})")}${mi('사업자 정보',"A.go('biz')")}</div>
@@ -693,7 +694,7 @@ SC.biz = () => ({title:'사업자 정보',back:true,body:`
 SC.withdraw = () => {const due=myDue();return {title:'회원 탈퇴',back:true,body:due
   ?`<div class="empty">${ic('alert',40)}<b>결제할 수거가 남아 있어요</b><p>결제를 마친 뒤 탈퇴할 수 있어요.</p></div>`
   :`<h2 class="h2">탈퇴하기 전에<br>확인해 주세요</h2>
-  <div class="card notice"><p>등록한 주소${S.user.card?', 결제 카드':''} 정보가 바로 지워져요.</p><p>신청·결제 기록은 법에 따라 5년 동안 따로 보관한 뒤 지워요.</p><p>같은 번호로 다시 가입할 수 있어요.</p></div>
+  <div class="card notice"><p>등록한 주소${S.user.card?', 결제 카드':''} 정보가 바로 지워져요.</p><p>신청·결제 기록은 법에 따라 5년 동안 따로 보관한 뒤 지워요.</p><p>카카오 계정 연결도 함께 해제돼요. 같은 카카오 계정으로 다시 가입할 수 있어요.</p></div>
   <button class="check-row" onclick="S.tmp.wd=!S.tmp.wd;A.render()">${chk(S.tmp.wd)}<span>위 내용을 확인했어요</span></button>`,
   bottom:due?'':`<button class="btn danger" ${S.tmp.wd?'':'disabled'} onclick="A.withdraw()">탈퇴하기</button>`};};
 
@@ -836,7 +837,10 @@ function guard(){
   if(S.mode==='driver'&&!S.driverIn&&c.name!=='dlogin')S.nav.driver=[{name:'dlogin',params:{}}];
 }
 function tabBtns(active){
-  return TABS().map(t=>{const n=t.k==='adue'?dueC
+  return TABS().map(t=>{const n=t.k==='adue'?dueCount():0;
+    return `<button class="${t.k===active?'on':''}" onclick="A.tab('${t.k}')">${ic(t.i,22)}<span>${t.l}</span>${n?`<i class="dot">${n}</i>`:''}</button>`;}).join('');}
+const MODE_LABEL={customer:'손님 앱 (스토어 앱)',admin:'관리자 웹 · 폰/PC 겸용',driver:'기사 웹 · 폰/PC 겸용'};
+const URL_LABEL={admin:'admin.(도메인)',driver:'admin.(도메인)/driver'};
 function panelHtml(){
   const opt=(label,k,list)=>`<div class="pp-opt"><span>${label}</span><div class="pp-seg">${list.map(([v,l])=>`<button class="${S[k]===v?'on':''}" onclick="A.setOpt('${k}','${v}')">${l}</button>`).join('')}</div></div>`;
   return `<div class="pp-bg" onclick="A.panel(false)"></div><div class="pp" role="dialog" aria-label="프로토타입 설정">
@@ -844,8 +848,6 @@ function panelHtml(){
   <p class="pp-intro">결제·문자는 실제로 발송되지 않음. <mark>노란 메모</mark>는 확인 필요 사항. 아래 항목을 바꿔 보며 맞는 쪽 선택.</p>
   ${opt('화면','mode',[['customer','손님 앱'],['admin','관리자 웹'],['driver','기사 웹']])}
   ${window.innerWidth>=900?opt('관리자·기사 웹 보기','view',[['pc','PC 화면'],['phone','폰 화면']]):'<div class="pp-opt"><span>관리자·기사 웹 보기</span><p class="pp-intro" style="margin-top:4px">PC에서 열면 넓은 화면 배치도 확인 가능.</p></div>'}
-  ${opt('요금 기준','price',[['weight','무게'],['bag','봉투 수']])}
-  ${opt('결제 방식','pay',[['direct','수거 후 직접 결제'],['auto','카드 등록 자동결제']])}
   ${opt('수거 시간','slot',[['date','날짜만 선택'],['time','시간대까지 선택']])}
   ${opt('디자인 시안','theme',[['a','A 클린'],['b','B 야간'],['c','C 동네']])}
   ${opt('확인 메모','asks',[['on','보이기'],['off','숨기기']])}
@@ -874,7 +876,7 @@ function render(top){
       body=`<div class="md"><div class="md-list">${def.body}</div><div class="md-detail">${right}</div></div>`;
     } else if(!def.bare) body=`<div class="pc-wrap">${def.body}</div>`;
     html=`${bar}<div class="browser-bar"><span class="dots">● ● ●</span><span class="url">${ic('lock',12)} ${URL_LABEL[S.mode]}</span></div>
-    <div class="web">${def.bare?'':`<aside class="side"><div class="brand">${ic('truck',20)} 수거앱 ${S.mode==='admin'?'관리자':'기사'}</div>${tabBtns(def.tab)}</aside>`}
+    <div class="web">${def.bare?'':`<aside class="side"><div class="brand">${ic('truck',20)} 가치수거 ${S.mode==='admin'?'관리자':'기사'}</div>${tabBtns(def.tab)}</aside>`}
     <div class="web-main">${headerHtml(def)}<main class="content ${def.bare?'bare':''}" id="content">${body}</main>
     ${def.bottom?`<div class="bottom">${def.bottom}</div>`:''}</div></div>`;
   } else {
@@ -909,13 +911,16 @@ const A = {
   closeSheet(){S.sheet=null;render(false);},
 
   // 가입
-  sendCode(){if(!S.tmp.phone)S.tmp.phone='010-1234-5678';S.tmp.sent=true;A.toast('인증번호를 보냈어요 (프로토타입)');render(false);},
+  kakaoLogin(){
+    if(S.user){S.session=true;S.tmp={};A.tab('home');A.toast('카카오로 로그인했어요');return;}
+    S.user={phone:null,addr:null,card:null,marketing:false};S.tmp={};A.toast('카카오 로그인 완료 (프로토타입)');A.go('terms');},
+  savePhone(){const p=(S.tmp.phone||'').trim();if(p.replace(/\D/g,'').length<10)return A.toast('휴대폰 번호를 확인해 주세요');S.user.phone=p;A.openAddr(true);},
   verify(){
     if(S.user){S.session=true;S.tmp={};A.tab('home');A.toast('다시 오셨네요');return;}
     S.user={phone:S.tmp.phone||'010-1234-5678',addr:null,card:null,marketing:false};A.go('terms');},
   term(k){S.tmp.terms[k]=!S.tmp.terms[k];render(false);},
   termAll(){const a=S.tmp.terms,v=!(a.age&&a.tos&&a.pi&&a.mkt);Object.keys(a).forEach(k=>a[k]=v);render(false);},
-  termsDone(){S.user.marketing=S.tmp.terms.mkt;A.openAddr(true);},
+  termsDone(){S.user.marketing=S.tmp.terms.mkt;A.go('phone');},
   openAddr(first){Object.assign(S.tmp,{q:'',searched:false,sel:null,detail:''});A.go('address',{first});},
   searchAddr(){S.tmp.searched=true;S.tmp.sel=null;render(false);},
   pickAddr(i){S.tmp.sel=i;render(false);},
