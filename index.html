@@ -262,6 +262,40 @@ textarea.input{height:auto;padding:12px 14px;resize:none;line-height:1.5}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .toast{transform:translate(-50%,-12px)}.toast.on{transform:translate(-50%,0)}
 
+/* ---------- 관리자·기사 웹 ---------- */
+.urlbar-m{flex:none;height:26px;display:flex;align-items:center;justify-content:center;gap:4px;font-size:11px;color:var(--sub);background:var(--soft);border-bottom:1px solid var(--line)}
+.a-item.sel{border-color:var(--primary);box-shadow:0 0 0 1px var(--primary)}
+.browser-bar{flex:none;height:40px;background:#E9ECEF;display:flex;align-items:center;gap:14px;padding:0 16px;border-bottom:1px solid #D5DADF}
+.browser-bar .dots{color:#C2C7CD;font-size:9px;letter-spacing:1px}
+.browser-bar .url{flex:1;max-width:560px;height:26px;background:#fff;border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 12px;font-size:12px;color:#6B7280}
+.web{flex:1;display:flex;min-height:0}
+.side{width:220px;flex:none;background:var(--surface);border-right:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:4px}
+.side .brand{display:flex;align-items:center;gap:8px;font-weight:800;font-size:15px;padding:6px 10px 18px;color:var(--accent-text)}
+.side button{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:10px;font-size:14px;color:var(--sub);position:relative;text-align:left}
+.side button svg{width:20px;height:20px}
+.side button.on{background:var(--primary-soft);color:var(--accent-text);font-weight:700}
+.side .dot{position:static;margin-left:auto;background:var(--danger);color:#fff;font-style:normal;font-size:11px;min-width:20px;height:20px;border-radius:10px;display:grid;place-items:center;padding:0 6px}
+.web-main{flex:1;display:flex;flex-direction:column;min-width:0}
+.device.pc .top{padding:0 20px;height:60px}
+.device.pc .top h1{font-size:20px}
+.device.pc .content{padding:4px 28px 28px}
+.device.pc .content.bare>*{max-width:420px;margin-left:auto;margin-right:auto}
+.device.pc .bottom{flex-direction:row;align-items:center;justify-content:flex-end;gap:12px;padding:12px 28px}
+.device.pc .bottom>.btn{width:auto;min-width:220px;padding:0 28px}
+.device.pc .bottom .sum-row{margin-right:auto;gap:16px;align-items:center}
+.device.pc .content.bare~.bottom{justify-content:center}
+.pc-wrap{max-width:760px}
+.md{display:grid;grid-template-columns:minmax(320px,400px) 1fr;gap:24px;align-items:start}
+.md-detail{position:sticky;top:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:4px 20px 20px}
+.md-detail .card{background:var(--bg)}
+.md-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0 2px}
+.md-head h2{font-size:18px}
+.md-actions{margin-top:16px}
+.md-empty{color:var(--sub);font-size:14px;text-align:center;padding:80px 20px}
+@media (min-width:900px){
+  .device.pc{width:min(1200px,calc(100vw - 48px));height:min(820px,calc(100vh - 48px));max-height:none;border-radius:14px;border:1px solid #BFC5CC}
+}
+
 /* ---------- 프로토타입 설정 패널 (기기 밖) ---------- */
 .pp-bg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:50}
 .pp{position:fixed;z-index:51;right:16px;top:16px;width:380px;max-width:calc(100vw - 32px);max-height:calc(100vh - 32px);overflow:auto;background:#fff;color:#111827;border-radius:18px;padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
@@ -304,16 +338,19 @@ const ADDR = [
   {road:'OO시 OO구 새싹로 45', jibun:'새싹동 56', dong:'새싹동', ok:true},
   {road:'OO시 △△구 먼곳로 7', jibun:'먼곳동 9', dong:'먼곳동', ok:false},
 ];
+const DRIVERS = ['김기사','이기사'];
+const ME = '김기사';   // 기사 웹에 로그인한 기사 (예시)
 
 // ---------- 상태 ----------
+const NAV0 = () => ({customer:[{name:'onboard',params:{}}], admin:[{name:'alogin',params:{}}], driver:[{name:'dlogin',params:{}}]});
 const S = {
-  mode:'customer', price:'weight', pay:'direct', slot:'date', theme:'a', asks:'on',
-  nav:{customer:[{name:'onboard',params:{}}], admin:[{name:'alogin',params:{}}]},
-  user:null, session:false, adminIn:false,
+  mode:'customer', price:'weight', pay:'direct', slot:'date', theme:'a', asks:'on', view:'pc',
+  nav:NAV0(),
+  user:null, session:false, adminIn:false, driverIn:false,
   tmp:{}, form:null, requests:[], logs:[], revealed:{}, areas:['행복동','새싹동','초록동'],
-  sheet:null, panel:false, adate:0, afilter:'all', seq:1040,
+  sheet:null, panel:false, adate:0, ddate:0, afilter:'all', seq:1040, pcSel:null,
 };
-const SAVE_KEYS = ['price','pay','slot','theme','asks'];
+const SAVE_KEYS = ['price','pay','slot','theme','asks','view'];
 try{const saved=JSON.parse(localStorage.getItem('sugu-proto')||'{}');SAVE_KEYS.forEach(k=>{if(saved[k])S[k]=saved[k];});}catch(e){}
 function saveSettings(){try{const o={};SAVE_KEYS.forEach(k=>o[k]=S[k]);localStorage.setItem('sugu-proto',JSON.stringify(o));}catch(e){}}
 
@@ -403,18 +440,27 @@ function payNotice(){
   if(S.pay==='auto')return `<p>수거가 끝나면 ${S.price==='weight'?'저울 무게':'봉투 수'}와 사진을 보내드리고, 등록한 <b>${esc(S.user&&S.user.card||'카드')}</b>로 <b>자동 결제</b>돼요.</p><p>결제가 실패하면 카드를 바꿔 다시 결제해 주세요.</p>`;
   return `<p>수거가 끝나면 ${S.price==='weight'?'저울 무게':'봉투 수'}와 사진을 보내드려요.</p><p>앱에서 확인하고 <b>카드·간편결제로 직접 결제</b>해 주세요.</p><p>결제하지 않은 건이 있으면 새 신청이 잠시 제한돼요.</p>`;}
 function newForm(){return {date:null,slot:null,bags:2,entryType:'pw',entry:'',memo:'',photo:false,agree:false};}
-function log(what){S.logs.unshift({at:nowTime(),what});}
+function who(){return S.mode==='driver'?ME:'관리자';}
+function log(what){S.logs.unshift({at:nowTime(),what:`${who()} · ${what}`});}
+function isWeb(){return S.mode!=='customer';}
+function isPC(){return isWeb()&&S.view==='pc'&&window.innerWidth>=900;}
+const listTab = () => S.mode==='driver'?'dlist':'alist';
+function itemHtml(r){
+  const sel=isPC()&&S.pcSel===r.id?'sel':'';
+  const drv=S.mode==='admin'?(r.driver?` · ${r.driver}`:(r.status==='REQUESTED'?' · <b style="color:var(--danger)">미배정</b>':'')):'';
+  return `<button class="a-item ${sel}" onclick="A.openItem('${r.id}')"><div class="h-top"><b>${r.dong}</b>${badge(r)}</div><span class="addr">${esc(r.addr)}</span><div class="meta">${S.price==='bag'?`봉투 ${r.bags}개`:'무게 측정'}${r.slot?' · '+r.slot:''}${r.memo?' · 메모 있음':''}${drv}${r.mine?' · <em>내가 신청한 건</em>':''}</div></button>`;}
 
 // ---------- 가짜 데이터 ----------
 function seed(){
   const t=dkey(addDays(0)),tm=dkey(addDays(1));
   S.requests=[
-    {id:'A1031',date:t,dong:'새싹동',addr:'OO구 새싹로 8, 302호',bags:3,entryType:'pw',entry:'*5821#',memo:'문 앞 오른쪽에 둘게요',photo:true,status:'REQUESTED',phone:'010-2345-1234'},
-    {id:'A1032',date:t,dong:'행복동',addr:'OO구 행복로 30, 1층 가게 앞',bags:5,entryType:'free',entry:'',memo:'가게 셔터 앞',status:'REQUESTED',phone:'010-9876-4321'},
-    {id:'A1033',date:t,dong:'행복동',addr:'OO구 행복로 7, 201동 803호',bags:2,entryType:'pw',entry:'1357#',memo:'',status:'REQUESTED',phone:'010-1111-2222'},
-    {id:'A1029',date:t,dong:'초록동',addr:'OO구 초록길 21, 502호',bags:2,kg:4.2,actualBags:2,entryType:'call',entry:null,memo:'',status:'PAID',photos:1,phone:'010-5555-6666'},
-    {id:'A1030',date:t,dong:'초록동',addr:'OO구 초록길 3, 101호',bags:4,kg:7.8,actualBags:5,entryType:'free',entry:null,memo:'',status:'DUE',photos:1,phone:'010-7777-8888'},
-    {id:'A1034',date:tm,dong:'새싹동',addr:'OO구 새싹로 19, 1104호',bags:2,entryType:'pw',entry:'#0909',memo:'',status:'REQUESTED',phone:'010-3333-4444'},
+    {id:'A1031',date:t,dong:'새싹동',addr:'OO구 새싹로 8, 302호',bags:3,entryType:'pw',entry:'*5821#',memo:'문 앞 오른쪽에 둘게요',photo:true,status:'REQUESTED',phone:'010-2345-1234',driver:'김기사'},
+    {id:'A1032',date:t,dong:'행복동',addr:'OO구 행복로 30, 1층 가게 앞',bags:5,entryType:'free',entry:'',memo:'가게 셔터 앞',status:'REQUESTED',phone:'010-9876-4321',driver:'김기사'},
+    {id:'A1033',date:t,dong:'행복동',addr:'OO구 행복로 7, 201동 803호',bags:2,entryType:'pw',entry:'1357#',memo:'',status:'REQUESTED',phone:'010-1111-2222',driver:'이기사'},
+    {id:'A1036',date:t,dong:'새싹동',addr:'OO구 새싹로 27, 204호',bags:1,entryType:'pw',entry:'2580*',memo:'',status:'REQUESTED',phone:'010-6666-1212',driver:null},
+    {id:'A1029',date:t,dong:'초록동',addr:'OO구 초록길 21, 502호',bags:2,kg:4.2,actualBags:2,entryType:'call',entry:null,memo:'',status:'PAID',photos:1,phone:'010-5555-6666',driver:'김기사'},
+    {id:'A1030',date:t,dong:'초록동',addr:'OO구 초록길 3, 101호',bags:4,kg:7.8,actualBags:5,entryType:'free',entry:null,memo:'',status:'DUE',photos:1,phone:'010-7777-8888',driver:'이기사'},
+    {id:'A1034',date:tm,dong:'새싹동',addr:'OO구 새싹로 19, 1104호',bags:2,entryType:'pw',entry:'#0909',memo:'',status:'REQUESTED',phone:'010-3333-4444',driver:'김기사'},
     {id:'A1035',date:tm,dong:'행복동',addr:'OO구 행복로 50',bags:1,entryType:'free',entry:null,memo:'',status:'CANCELED',phone:'010-4444-5555'},
   ];
 }
@@ -428,6 +474,8 @@ seed();
 const SC = {};
 const CTABS=[{k:'home',l:'홈',i:'home'},{k:'apply',l:'신청',i:'plus'},{k:'history',l:'이용내역',i:'list'},{k:'my',l:'마이',i:'user'}];
 const ATABS=[{k:'alist',l:'수거 목록',i:'truck'},{k:'adue',l:'미결제',i:'won'},{k:'asettings',l:'설정',i:'gear'}];
+const DTABS=[{k:'dlist',l:'배정 목록',i:'truck'},{k:'dhist',l:'처리 내역',i:'list'},{k:'dme',l:'내 정보',i:'user'}];
+const TABS = () => S.mode==='customer'?CTABS:S.mode==='admin'?ATABS:DTABS;
 const OPEN_SCREENS=['onboard','phone','terms','address','card','doc'];
 
 /* ===== 손님 앱 ===== */
@@ -593,7 +641,7 @@ SC.detail = (p) => {const r=byId(p.id);if(!r)return SC.history();
   ${isDone?`<div class="card"><h3 class="card-t">수거 결과</h3>${resultRows(r)}<div class="photos">${photoTiles(r)}</div></div>
     <div class="card"><h3 class="card-t">${r.status==='PAID'?'결제 내역':'결제할 금액'}</h3>${breakdown(r)}${r.status==='PAID'?`<p class="tiny">${auto?esc(S.user.card||'등록 카드')+' 자동 결제':'카드 결제'} 완료</p>`:''}</div>`:''}
   <div class="card rows">${row('주소',esc(r.addr))}${row('출입 방법',r.status==='REQUESTED'?entryText(r.entryType,r.entry,true):'<span class="sub">수거가 끝나 지웠어요</span>')}${S.price==='bag'?row('신청 봉투',r.bags+'개'):''}${row('요청사항',r.memo?esc(r.memo):'없음')}</div>
-  ${r.status==='REQUESTED'?`<div class="proto-box"><b>미리 보기용</b><br>수거 완료 이후 화면 확인용.<div class="split mt"><button class="btn sm line" onclick="A.viewAsAdmin('${r.id}')">관리자로 처리해 보기</button><button class="btn sm line" onclick="A.simComplete('${r.id}')">바로 완료로</button></div></div>`:''}`,
+  ${r.status==='REQUESTED'?`<div class="proto-box"><b>미리 보기용</b><br>수거 완료 이후 화면 확인용.<div class="split mt"><button class="btn sm line" onclick="A.viewAsDriver('${r.id}')">기사로 처리</button><button class="btn sm line" onclick="A.viewAsAdmin('${r.id}')">관리자로 보기</button><button class="btn sm line" onclick="A.simComplete('${r.id}')">바로 완료</button></div></div>`:''}`,
   bottom};};
 
 SC.pay = (p) => {const r=byId(p.id),m=S.tmp.payMethod||'card';return {title:'결제하기',back:true,body:`
@@ -652,7 +700,7 @@ SC.withdraw = () => {const due=myDue();return {title:'회원 탈퇴',back:true,b
 /* ===== 관리자 ===== */
 SC.alogin = () => ({bare:true,body:`
   <div class="onb"><div class="logo">${ic('truck',42)}</div>
-  <h2 class="onb-title">관리자</h2><p class="sub">수거 현장에서 폰으로 쓰는 화면이에요</p>
+  <h2 class="onb-title">관리자</h2><p class="sub">폰·PC 어디서든 쓰는 웹 화면이에요</p>
   <div class="form">
     <label class="label">아이디</label><input class="input" placeholder="아이디" autocomplete="off">
     <label class="label">비밀번호</label><input class="input" type="password" placeholder="비밀번호" autocomplete="off">
@@ -664,26 +712,60 @@ SC.alogin = () => ({bare:true,body:`
 
 SC.alist = () => {const d=S.adate,key=dkey(addDays(d)),f=S.afilter;
   const all=S.requests.filter(r=>r.date===key);
-  const FL={all:()=>true,todo:r=>r.status==='REQUESTED',due:r=>r.status==='DUE',done:r=>r.status==='PAID',off:r=>['CANCELED','UNAVAILABLE'].includes(r.status)};
+  const FL={all:()=>true,todo:r=>r.status==='REQUESTED',none:r=>r.status==='REQUESTED'&&!r.driver,due:r=>r.status==='DUE',done:r=>r.status==='PAID',off:r=>['CANCELED','UNAVAILABLE'].includes(r.status)};
   const list=all.filter(FL[f]).sort((a,b)=>a.dong.localeCompare(b.dong,'ko')||a.addr.localeCompare(b.addr,'ko'));
-  const fchips=[['all','전체'],['todo','수거 전'],['due',S.pay==='auto'?'결제 실패':'결제 대기'],['done','완료'],['off','취소·불가']];
-  return {tab:'alist',title:'수거 목록',right:`<button class="icon" onclick="A.toast('새 신청이 들어오면 목록이 저절로 새로고침돼요')" aria-label="알림">${ic('bell')}</button>`,body:`
+  const nNone=all.filter(FL.none).length;
+  const fchips=[['all','전체'],['todo','수거 전'],['none',`미배정${nNone?' '+nNone:''}`],['due',S.pay==='auto'?'결제 실패':'결제 대기'],['done','완료'],['off','취소·불가']];
+  return {tab:'alist',title:'수거 목록',split:true,right:`<button class="icon" onclick="A.toast('새 신청이 들어오면 목록이 저절로 새로고침돼요')" aria-label="알림">${ic('bell')}</button>`,body:`
   <div class="seg" style="margin-top:4px">${[0,1].map(i=>`<button class="${d===i?'on':''}" onclick="S.adate=${i};A.render()">${i?'내일':'오늘'} ${fmtDate(addDays(i))}</button>`).join('')}</div>
   <div class="stat-row"><div><b>${all.filter(r=>r.status!=='CANCELED').length}</b><span>신청</span></div><div><b>${all.filter(r=>r.status==='REQUESTED').length}</b><span>수거 전</span></div><div><b>${P.dailyMax}</b><span>하루 한도</span></div></div>
   <div class="chips">${fchips.map(([k,l])=>`<button class="chip ${f===k?'on':''}" onclick="S.afilter='${k}';A.render()">${l}</button>`).join('')}</div>
   <p class="hint">동네 순으로 정렬했어요. 다니는 순서대로 보기 좋게요.</p>
-  <div class="list">${list.map(r=>`<button class="a-item" onclick="A.go('adetail',{id:'${r.id}'})"><div class="h-top"><b>${r.dong}</b>${badge(r)}</div><span class="addr">${esc(r.addr)}</span><div class="meta">${S.price==='bag'?`봉투 ${r.bags}개`:'무게 측정'}${r.slot?' · '+r.slot:''}${r.memo?' · 메모 있음':''}${r.mine?' · <em>내가 신청한 건</em>':''}</div></button>`).join('')||'<div class="empty small">해당하는 신청이 없어요</div>'}</div>`};};
+  <div class="list">${list.map(itemHtml).join('')||'<div class="empty small">해당하는 신청이 없어요</div>'}</div>`};};
+
+/* ===== 기사 (웹) ===== */
+SC.dlogin = () => ({bare:true,body:`
+  <div class="onb"><div class="logo">${ic('bag',42)}</div>
+  <h2 class="onb-title">기사</h2><p class="sub">배정된 수거를 처리하는 웹 화면이에요</p>
+  <div class="form">
+    <label class="label">아이디</label><input class="input" placeholder="아이디" autocomplete="off">
+    <label class="label">비밀번호</label><input class="input" type="password" placeholder="비밀번호" autocomplete="off">
+  </div>
+  <p class="tiny" style="text-align:left;width:100%">연습용: 비워 두고 눌러도 됨. ${ME} 계정으로 들어감.</p>
+  ${ask('기사 인원, 직원/외부 제휴 여부 확인 필요. 외부 제휴면 개인정보 처리위탁 계약 필요.')}</div>`,
+  bottom:`<button class="btn" onclick="A.driverLogin()">로그인</button>`});
+
+SC.dlist = () => {const d=S.ddate,key=dkey(addDays(d));
+  const all=S.requests.filter(r=>r.driver===ME&&r.date===key&&r.status!=='CANCELED');
+  const list=all.slice().sort((a,b)=>(a.status==='REQUESTED'?0:1)-(b.status==='REQUESTED'?0:1)||a.dong.localeCompare(b.dong,'ko')||a.addr.localeCompare(b.addr,'ko'));
+  return {tab:'dlist',title:'내 배정',split:true,body:`
+  <div class="seg" style="margin-top:4px">${[0,1].map(i=>`<button class="${d===i?'on':''}" onclick="S.ddate=${i};A.render()">${i?'내일':'오늘'} ${fmtDate(addDays(i))}</button>`).join('')}</div>
+  <div class="stat-row"><div><b>${all.length}</b><span>배정</span></div><div><b>${all.filter(r=>r.status==='REQUESTED').length}</b><span>남은 수거</span></div><div><b>${all.filter(r=>r.status!=='REQUESTED').length}</b><span>처리 완료</span></div></div>
+  <p class="hint">${ME}에게 배정된 건만 보여요. 남은 수거부터 동네 순으로 정렬했어요.</p>
+  <div class="list">${list.map(itemHtml).join('')||'<div class="empty small">배정된 수거가 없어요</div>'}</div>
+  ${ask('기사 배정 방식 확인 필요: 관리자가 건별 배정 / 동네별 고정 배정 / 기사가 직접 가져가기.')}`};};
+
+SC.dhist = () => {const list=S.requests.filter(r=>r.driver===ME&&['DUE','PAID','UNAVAILABLE'].includes(r.status)).sort((a,b)=>b.date.localeCompare(a.date));
+  return {tab:'dhist',title:'처리 내역',split:true,body:`<div class="list" style="margin-top:4px">${list.map(itemHtml).join('')||'<div class="empty small">처리한 수거가 없어요</div>'}</div>`};};
+
+SC.dme = () => ({tab:'dme',title:'내 정보',body:`
+  <div class="card profile" style="margin-top:6px">${ic('user',30)}<div><b>${ME}</b><span>기사 계정</span></div></div>
+  <div class="card notice"><h3 class="card-t">${ic('lock',16)} 볼 수 있는 정보</h3><p>나에게 배정된 수거만 보여요.</p><p>공동현관 비밀번호는 수거 전까지만, 누를 때마다 기록이 남아요.</p><p>손님 전화번호는 일부만 보여요.</p></div>
+  <div class="card notice"><h3 class="card-t">${ic('home',16)} 앱처럼 쓰기</h3><p>폰 브라우저 메뉴에서 <b>홈 화면에 추가</b>를 누르면 아이콘이 생겨요. 앱처럼 바로 열 수 있어요.</p></div>
+  <button class="btn line mt" onclick="A.driverLogout()">로그아웃</button>`});
 
 function entryAdmin(r){
   if(r.status!=='REQUESTED')return '<p class="sub">수거가 끝나 출입 정보를 지웠어요.</p>';
   if(r.entryType==='free')return '<p><b>자유 출입</b></p>';
   if(r.entryType==='call')return '<p><b>경비실 호출</b></p>';
-  if(S.revealed[r.id])return `<div class="secret">${esc(r.entry)}</div><p class="tiny" style="margin-top:0">조회 기록이 남았어요 (관리자 · ${S.revealed[r.id]})</p>`;
+  if(S.revealed[r.id])return `<div class="secret">${esc(r.entry)}</div><p class="tiny" style="margin-top:0">조회 기록이 남았어요 (${S.revealed[r.id]})</p>`;
   return `<div class="secret masked">● ● ● ● ●</div><button class="btn sm line" onclick="A.reveal('${r.id}')">비밀번호 보기</button><p class="tiny">볼 때마다 누가 언제 봤는지 기록이 남아요.</p>`;}
 
 SC.adetail = (p) => {const r=byId(p.id);return {title:'신청 '+r.id,back:true,right:badge(r)+'<span style="width:8px"></span>',body:`
   <div class="card" style="margin-top:6px"><div class="addr-big">${ic('pin',20)}<div><b>${esc(r.addr)}</b><span>${r.dong} · ${dateLabel(r.date)}${r.slot?' '+r.slot:''}</span></div></div>
     <div class="split mt"><button class="btn sm line" onclick="A.toast('지도 앱(카카오맵·네이버지도)으로 열려요')">지도로 보기</button><button class="btn sm line" onclick="A.toast('주소를 복사했어요')">주소 복사</button></div></div>
+  ${S.mode==='admin'?`<div class="card"><h3 class="card-t">${ic('truck',16)} 담당 기사</h3>
+    ${r.status==='REQUESTED'?`<div class="chips" style="margin-top:0">${[[null,'미배정'],...DRIVERS.map(x=>[x,x])].map(([v,l])=>`<button class="chip ${(r.driver||null)===v?'on':''}" onclick="A.assign('${r.id}',${v?`'${v}'`:'null'})">${l}</button>`).join('')}</div><p class="tiny">배정하면 해당 기사 화면에 바로 나타나요.</p>`:`<p><b>${r.driver||'없음'}</b></p>`}</div>`:''}
   <div class="card"><h3 class="card-t">${ic('lock',16)} 공동현관</h3>${entryAdmin(r)}</div>
   <div class="card rows">${S.price==='bag'?row('신청 봉투',r.bags+'개'):row('요금 기준','무게 (현장에서 측정)')}${row('요청사항',r.memo?esc(r.memo):'없음')}${row('손님 사진',r.photo?'있음':'없음')}
     ${r.photo?`<div class="photos">${`<div class="ph filled">${ic('bag',26)}<span>손님 사진</span></div>`}</div>`:''}</div>
@@ -713,7 +795,7 @@ SC.aresult = (p) => {const r=byId(p.id),ok=r.status==='PAID';
   if(S.pay==='auto'){t=ok?'결제까지 끝났어요':'결제에 실패했어요';d=ok?`${won(amountOf(r))}이 손님 카드로 결제됐어요.<br>손님에게 사진과 결제 알림을 보냈어요.`:'손님에게 카드 확인 문자를 보냈어요.<br>미결제 목록에서 다시 시도할 수 있어요.';}
   else{t='완료 처리했어요';d=`손님에게 사진과 함께 ${won(amountOf(r))} 결제 요청 알림을 보냈어요.<br>결제하지 않으면 미결제 목록에 남아요.`;}
   return {bare:true,body:`<div class="res"><div class="res-ic ${S.pay==='auto'&&!ok?'bad':''}">${ic(S.pay==='auto'&&!ok?'alert':'check',40)}</div><h2 class="h2">${t}</h2><p class="sub">${d}</p></div>`,
-  bottom:`<button class="btn" onclick="A.tab('alist')">목록으로</button>${r.mine?`<button class="btn ghost" onclick="A.viewAsCustomer('${r.id}')">손님 화면에서 보기</button>`:''}`};};
+  bottom:`<button class="btn" onclick="A.tab(listTab())">목록으로</button>${r.mine?`<button class="btn ghost" onclick="A.viewAsCustomer('${r.id}')">손님 화면에서 보기</button>`:''}`};};
 
 SC.aunavail = (p) => {const r=byId(p.id);if(!S.tmp.u||S.tmp.u.id!==r.id)S.tmp.u={id:r.id,reason:'',memo:''};const u=S.tmp.u;
   const RS=['문 앞에 쓰레기가 없어요','수거할 수 없는 품목이에요','건물에 들어갈 수 없어요','기타'];
@@ -751,16 +833,17 @@ function guard(){
   const c=cur();
   if(S.mode==='customer'&&!S.session&&!OPEN_SCREENS.includes(c.name))S.nav.customer=[{name:'onboard',params:{}}];
   if(S.mode==='admin'&&!S.adminIn&&c.name!=='alogin')S.nav.admin=[{name:'alogin',params:{}}];
+  if(S.mode==='driver'&&!S.driverIn&&c.name!=='dlogin')S.nav.driver=[{name:'dlogin',params:{}}];
 }
-function tabbar(tabs,active){
-  return `<nav class="tabbar">${tabs.map(t=>{const n=t.k==='adue'?dueCount():0;
-    return `<button class="${t.k===active?'on':''}" onclick="A.tab('${t.k}')">${ic(t.i,22)}<span>${t.l}</span>${n?`<i class="dot">${n}</i>`:''}</button>`;}).join('')}</nav>`;}
+function tabBtns(active){
+  return TABS().map(t=>{const n=t.k==='adue'?dueC
 function panelHtml(){
   const opt=(label,k,list)=>`<div class="pp-opt"><span>${label}</span><div class="pp-seg">${list.map(([v,l])=>`<button class="${S[k]===v?'on':''}" onclick="A.setOpt('${k}','${v}')">${l}</button>`).join('')}</div></div>`;
   return `<div class="pp-bg" onclick="A.panel(false)"></div><div class="pp" role="dialog" aria-label="프로토타입 설정">
   <div class="pp-head"><b>프로토타입 설정</b><button onclick="A.panel(false)" aria-label="닫기">✕</button></div>
   <p class="pp-intro">결제·문자는 실제로 발송되지 않음. <mark>노란 메모</mark>는 확인 필요 사항. 아래 항목을 바꿔 보며 맞는 쪽 선택.</p>
-  ${opt('화면','mode',[['customer','손님 앱'],['admin','관리자']])}
+  ${opt('화면','mode',[['customer','손님 앱'],['admin','관리자 웹'],['driver','기사 웹']])}
+  ${window.innerWidth>=900?opt('관리자·기사 웹 보기','view',[['pc','PC 화면'],['phone','폰 화면']]):'<div class="pp-opt"><span>관리자·기사 웹 보기</span><p class="pp-intro" style="margin-top:4px">PC에서 열면 넓은 화면 배치도 확인 가능.</p></div>'}
   ${opt('요금 기준','price',[['weight','무게'],['bag','봉투 수']])}
   ${opt('결제 방식','pay',[['direct','수거 후 직접 결제'],['auto','카드 등록 자동결제']])}
   ${opt('수거 시간','slot',[['date','날짜만 선택'],['time','시간대까지 선택']])}
@@ -769,20 +852,41 @@ function panelHtml(){
   <button class="btn line" onclick="A.restart()">처음부터 다시</button></div>`;}
 function sheetHtml(){const s=S.sheet;return `<div class="sheet-bg" onclick="A.closeSheet()"></div><div class="sheet"><h3>${s.title}</h3>${s.body}<div class="split mt">${s.actions}</div></div>`;}
 
+function headerHtml(def){
+  return def.bare?'':`<header class="top">${def.back?`<button class="icon" onclick="A.back()" aria-label="뒤로">${ic('back')}</button>`:''}${def.header||`<h1>${def.title||''}</h1>`}<div class="right">${def.right||''}</div></header>`;}
+let lastPC=null;
 function render(top){
   guard();
-  const dev=document.getElementById('device');dev.dataset.theme=S.theme;
+  const pc=isPC();lastPC=pc;
+  const dev=document.getElementById('device');dev.dataset.theme=S.theme;dev.classList.toggle('pc',pc);
   const c=cur(),def=SC[c.name](c.params||{});
   const prevC=document.getElementById('content'),prev=prevC?prevC.scrollTop:0;
-  const header=def.bare?'':`<header class="top">${def.back?`<button class="icon" onclick="A.back()" aria-label="뒤로">${ic('back')}</button>`:''}${def.header||`<h1>${def.title||''}</h1>`}<div class="right">${def.right||''}</div></header>`;
-  document.getElementById('screen').innerHTML=`
-    <div class="proto-bar"><span>프로토타입 · ${S.mode==='customer'?'손님 앱':'관리자 화면'}</span><button onclick="A.panel(true)">⚙ 설정</button></div>
-    <div class="app">${header}<main class="content ${def.bare?'bare':''}" id="content">${def.body}</main>
-    ${def.bottom?`<div class="bottom">${def.bottom}</div>`:''}${def.tab?tabbar(S.mode==='customer'?CTABS:ATABS,def.tab):''}</div>
-    ${S.sheet?sheetHtml():''}`;
+  const bar=`<div class="proto-bar"><span>프로토타입 · ${MODE_LABEL[S.mode]}</span><button onclick="A.panel(true)">⚙ 설정</button></div>`;
+  let html;
+  if(pc){
+    // PC: 왼쪽 메뉴 + 본문. 목록 화면은 목록·상세를 나란히
+    let body=def.body;
+    if(def.split){
+      const r=S.pcSel&&byId(S.pcSel);
+      let right='<div class="md-empty">왼쪽 목록에서 건을 고르면 여기에 상세가 보여요.</div>';
+      if(r){const d=SC.adetail({id:r.id});
+        right=`<div class="md-head"><h2>${d.title}</h2>${d.right||''}</div>${d.body}${d.bottom?`<div class="md-actions">${d.bottom}</div>`:''}`;}
+      body=`<div class="md"><div class="md-list">${def.body}</div><div class="md-detail">${right}</div></div>`;
+    } else if(!def.bare) body=`<div class="pc-wrap">${def.body}</div>`;
+    html=`${bar}<div class="browser-bar"><span class="dots">● ● ●</span><span class="url">${ic('lock',12)} ${URL_LABEL[S.mode]}</span></div>
+    <div class="web">${def.bare?'':`<aside class="side"><div class="brand">${ic('truck',20)} 수거앱 ${S.mode==='admin'?'관리자':'기사'}</div>${tabBtns(def.tab)}</aside>`}
+    <div class="web-main">${headerHtml(def)}<main class="content ${def.bare?'bare':''}" id="content">${body}</main>
+    ${def.bottom?`<div class="bottom">${def.bottom}</div>`:''}</div></div>`;
+  } else {
+    html=`${bar}${isWeb()?`<div class="urlbar-m">${ic('lock',11)} ${URL_LABEL[S.mode]}</div>`:''}
+    <div class="app">${headerHtml(def)}<main class="content ${def.bare?'bare':''}" id="content">${def.body}</main>
+    ${def.bottom?`<div class="bottom">${def.bottom}</div>`:''}${def.tab?`<nav class="tabbar">${tabBtns(def.tab)}</nav>`:''}</div>`;
+  }
+  document.getElementById('screen').innerHTML=html+(S.sheet?sheetHtml():'');
   const nc=document.getElementById('content');if(nc&&!top)nc.scrollTop=prev;
   document.getElementById('panel').innerHTML=S.panel?panelHtml():'';
 }
+window.addEventListener('resize',()=>{if(isPC()!==lastPC)render(false);});
 
 // ---------- 동작 ----------
 let toastTimer;
@@ -793,9 +897,15 @@ const A = {
   tab(name){S.nav[S.mode]=[{name,params:{}}];render(true);},
   toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('on'),2200);},
   panel(on){S.panel=on;render(false);},
-  setOpt(k,v){S[k]=v;saveSettings();render(k==='mode');},
-  restart(){seed();Object.assign(S,{user:null,session:false,adminIn:false,tmp:{},form:null,logs:[],revealed:{},sheet:null,panel:false,mode:'customer',adate:0,afilter:'all'});
-    S.nav={customer:[{name:'onboard',params:{}}],admin:[{name:'alogin',params:{}}]};render(true);},
+  setOpt(k,v){S[k]=v;if(k==='mode')S.pcSel=null;saveSettings();render(k==='mode'||k==='view');},
+  restart(){seed();Object.assign(S,{user:null,session:false,adminIn:false,driverIn:false,tmp:{},form:null,logs:[],revealed:{},sheet:null,panel:false,mode:'customer',adate:0,ddate:0,afilter:'all',pcSel:null});
+    S.nav=NAV0();render(true);},
+  openItem(id){if(isPC()){S.pcSel=id;render(false);}else A.go('adetail',{id});},
+  openList(id){const r=byId(id),diff=Math.round((parseKey(r.date)-addDays(0))/86400000),day=diff===1?1:0;
+    if(S.mode==='admin')S.adate=day;else S.ddate=day;
+    if(isPC()){S.pcSel=id;S.nav[S.mode]=[{name:listTab(),params:{}}];}
+    else S.nav[S.mode]=[{name:listTab(),params:{}},{name:'adetail',params:{id}}];
+    render(true);},
   closeSheet(){S.sheet=null;render(false);},
 
   // 가입
@@ -838,15 +948,18 @@ const A = {
     r.status=S.pay==='auto'?'PAID':'DUE';render(true);A.toast(S.pay==='auto'?'수거 완료 · 등록 카드로 결제됐어요':'수거 완료 · 결제 요청 알림이 왔어요');},
   doPay(id){const r=byId(id);r.status='PAID';S.tmp.payMethod=null;A.back();A.toast(`${won(amountOf(r))} 결제했어요`);},
   retryAuto(id){byId(id).status='PAID';S.user.card='국민카드 ****5678';render(false);A.toast('카드를 바꾸고 다시 결제했어요');},
-  viewAsAdmin(id){const r=byId(id);S.mode='admin';S.adminIn=true;
-    const diff=Math.round((parseKey(r.date)-addDays(0))/86400000);S.adate=diff===1?1:0;
-    S.nav.admin=[{name:'alist',params:{}},{name:'adetail',params:{id}}];render(true);A.toast('관리자 화면으로 바꿨어요');},
+  viewAsAdmin(id){S.mode='admin';S.adminIn=true;A.openList(id);A.toast('관리자 웹으로 바꿨어요');},
+  viewAsDriver(id){const r=byId(id);if(!r.driver){r.driver=ME;}S.mode='driver';S.driverIn=true;A.openList(id);
+    A.toast(r.driver===ME?`${ME}에게 배정된 상태로 기사 웹을 열었어요`:'기사 웹으로 바꿨어요');},
   viewAsCustomer(id){S.mode='customer';S.nav.customer=[{name:'history',params:{}},{name:'detail',params:{id}}];render(true);A.toast('손님 화면으로 바꿨어요');},
 
   // 관리자
-  adminLogin(){S.adminIn=true;log('관리자 로그인');A.tab('alist');},
-  adminLogout(){S.adminIn=false;A.tab('alogin');},
-  reveal(id){S.revealed[id]=nowTime();log(`${id} 공동현관 비밀번호 조회`);render(false);},
+  adminLogin(){S.adminIn=true;log('로그인');A.tab('alist');},
+  adminLogout(){S.adminIn=false;S.pcSel=null;A.tab('alogin');},
+  driverLogin(){S.driverIn=true;log('로그인');A.tab('dlist');},
+  driverLogout(){S.driverIn=false;S.pcSel=null;A.tab('dlogin');},
+  assign(id,name){byId(id).driver=name;log(`${id} ${name||'미배정'}${name?' 배정':'으로 변경'}`);render(false);A.toast(name?`${name}에게 배정했어요`:'배정을 풀었어요');},
+  reveal(id){S.revealed[id]=`${who()} · ${nowTime()}`;log(`${id} 공동현관 비밀번호 조회`);render(false);},
   kgInput(v){S.tmp.c.kg=v;document.getElementById('camt').textContent=won(cAmount(S.tmp.c));},
   cbags(d){S.tmp.c.bags=Math.max(0,Math.min(30,S.tmp.c.bags+d));render(false);},
   addPhoto(input){const f=input.files&&input.files[0];if(!f)return;const rd=new FileReader();
@@ -857,9 +970,9 @@ const A = {
     if(S.price==='weight'){const kg=parseFloat(c.kg);if(!(kg>0))return A.toast('무게를 입력해 주세요');r.kg=kg;}
     r.actualBags=c.bags;r.photos=Math.max(c.photos.length,1);r.photoSrc=c.photos.slice();r.entry=null;
     r.status=S.pay==='auto'?(c.fail?'DUE':'PAID'):'DUE';log(`${id} 완료 처리`);S.tmp.c=null;
-    S.nav.admin.pop();S.nav.admin.push({name:'aresult',params:{id}});render(true);},
+    const st=S.nav[S.mode];st.pop();st.push({name:'aresult',params:{id}});render(true);},
   doUnavail(id){const r=byId(id),u=S.tmp.u;r.status='UNAVAILABLE';r.reason=u.reason+(u.memo.trim()?` · ${u.memo.trim()}`:'');r.entry=null;
-    log(`${id} 수거 불가 처리`);S.tmp.u=null;S.nav.admin.pop();render(true);A.toast('손님에게 사유를 알렸어요');},
+    log(`${id} 수거 불가 처리`);S.tmp.u=null;S.nav[S.mode].pop();render(true);A.toast('손님에게 사유를 알렸어요');},
   dueAction(id){if(S.pay==='auto'){byId(id).status='PAID';render(false);A.toast('다시 결제해서 성공했어요');}else A.toast('손님에게 결제 알림을 다시 보냈어요');},
   addArea(){const el=document.getElementById('newArea'),v=el.value.trim();if(!v)return;S.areas.push(v);render(false);},
 };
